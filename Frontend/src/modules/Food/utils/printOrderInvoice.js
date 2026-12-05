@@ -241,7 +241,6 @@ const buildCustomerReceiptPdfDocument = async (order, settings = {}) => {
     settings?.supportPhone,
     settings?.phone?.number,
   )
-  const platformPhone = firstText(settings?.supportPhone, settings?.phone?.number, merchantPhone)
   const deliveryAddress = resolveInvoiceDeliveryAddress(order)
 
   const itemsSubtotal = items.reduce((sum, item) => {
@@ -323,7 +322,6 @@ const buildCustomerReceiptPdfDocument = async (order, settings = {}) => {
   estimatedHeight += 6
   estimatedHeight += itemRows.length * 8
   estimatedHeight += summaryRows.length * 4.5 + 18
-  estimatedHeight += platformPhone ? 8 : 0
   estimatedHeight += 16
 
   const doc = new jsPDF({
@@ -438,13 +436,6 @@ const buildCustomerReceiptPdfDocument = async (order, settings = {}) => {
 
   drawReceiptLine(doc, y, receiptWidth, margin, "dashed")
   y += 5
-
-  if (platformPhone) {
-    doc.setFont("courier", "normal")
-    doc.setFontSize(7.5)
-    centerText(`Order directly on WhatsApp: ${platformPhone}`, 7.5, "normal")
-    y += 5
-  }
 
   centerText("Thank you for ordering with us!", 8, "normal")
   y += 4
@@ -857,10 +848,10 @@ export const generateOrderInvoice = async (order, options = {}) => {
         fontStyle: "bold",
       },
       columnStyles: {
-        0: { cellWidth: 45 },
-        1: { cellWidth: 45 },
-        2: { cellWidth: 50 },
-        3: { cellWidth: 42, halign: "right", textColor: accentColor },
+        0: { cellWidth: 42 },
+        1: { cellWidth: 38 },
+        2: { cellWidth: 52 },
+        3: { cellWidth: 50, halign: "right", textColor: accentColor },
       },
       margin: { left: 14, right: 14 },
     })
@@ -901,10 +892,10 @@ export const generateOrderInvoice = async (order, options = {}) => {
         lineWidth: 0.3,
       },
       columnStyles: {
-        0: { halign: "center", cellWidth: 18 },
-        1: { cellWidth: 94 },
+        0: { halign: "center", cellWidth: 16 },
+        1: { cellWidth: 90 },
         2: { halign: "right", cellWidth: 36 },
-        3: { halign: "right", cellWidth: 38 },
+        3: { halign: "right", cellWidth: 40 },
       },
       margin: { left: 14, right: 14 },
     })
