@@ -9,9 +9,11 @@ const toNumber = (value) => {
 }
 
 const formatMoney = (value) => `INR ${toNumber(value).toFixed(2)}`
+/** jsPDF's built-in Courier font has no ₹ glyph (base-14 WinAnsi encoding) — it renders as a
+ * broken/garbled character. Use "Rs." instead, which Courier can actually render. */
 const formatRupee = (value) => {
   const amount = toNumber(value)
-  return amount % 1 === 0 ? `₹${amount.toFixed(0)}` : `₹${amount.toFixed(2)}`
+  return amount % 1 === 0 ? `Rs.${amount.toFixed(0)}` : `Rs.${amount.toFixed(2)}`
 }
 const formatReceiptDateTime = (value) => {
   const date = value ? new Date(value) : new Date()
@@ -955,22 +957,23 @@ export const generateOrderInvoice = async (order, options = {}) => {
     doc.setFontSize(8.5)
     doc.setFont(undefined, "bold")
     doc.setTextColor(100, 116, 139)
-    doc.text("PRICING BREAKDOWN", pageWidth - 92, summaryStartY - 9)
+    doc.text("PRICING BREAKDOWN", pageWidth - 98, summaryStartY - 9)
 
-    const summaryBoxX = pageWidth - 92
-    const summaryBoxWidth = 78
+    const summaryBoxX = pageWidth - 98
+    const summaryBoxWidth = 84
     autoTable(doc, {
       startY: summaryStartY,
       body: summaryRows,
       theme: "plain",
       styles: {
-        fontSize: 9.5,
+        fontSize: 8.5,
         textColor: [30, 41, 59],
         cellPadding: { top: 1.6, bottom: 1.6, left: 0, right: 0 },
+        overflow: "linebreak",
       },
       columnStyles: {
-        0: { cellWidth: 38, fontStyle: "bold" },
-        1: { cellWidth: 40, halign: "right" },
+        0: { cellWidth: 46, fontStyle: "bold" },
+        1: { cellWidth: 38, halign: "right" },
       },
       margin: { left: summaryBoxX },
       didParseCell: (hookData) => {
