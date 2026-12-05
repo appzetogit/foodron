@@ -33,6 +33,9 @@ const ALLOWED_FIELDS = [
     'restaurantSection',
     'driverSection',
     'statsHighlights',
+    'howItWorksSteps',
+    'testimonials',
+    'faqs',
     'appStoreUrl',
     'playStoreUrl',
     'isPublished'

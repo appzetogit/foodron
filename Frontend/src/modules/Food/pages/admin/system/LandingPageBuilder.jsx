@@ -16,6 +16,9 @@ const EMPTY = {
   restaurantSection: { title: "", description: "", imageUrl: "", ctaText: "" },
   driverSection: { title: "", description: "", imageUrl: "", ctaText: "" },
   statsHighlights: [],
+  howItWorksSteps: [],
+  testimonials: [],
+  faqs: [],
   appStoreUrl: "",
   playStoreUrl: "",
 }
@@ -147,6 +150,20 @@ export default function LandingPageBuilder() {
 
   const removeStat = (index) => {
     setContent({ ...content, statsHighlights: content.statsHighlights.filter((_, i) => i !== index) })
+  }
+
+  const updateListItem = (key, index, field, value) => {
+    const next = [...content[key]]
+    next[index] = { ...next[index], [field]: value }
+    setContent({ ...content, [key]: next })
+  }
+
+  const addListItem = (key, emptyItem) => {
+    setContent({ ...content, [key]: [...content[key], emptyItem] })
+  }
+
+  const removeListItem = (key, index) => {
+    setContent({ ...content, [key]: content[key].filter((_, i) => i !== index) })
   }
 
   if (loading) {
@@ -282,6 +299,114 @@ export default function LandingPageBuilder() {
               <Button variant="ghost" size="icon" onClick={() => removeStat(index)}>
                 <Trash2 className="size-4 text-rose-500" />
               </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="font-semibold text-slate-900">How It Works Steps</h3>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => addListItem("howItWorksSteps", { title: "", description: "" })}
+          >
+            <Plus className="size-4" /> Add
+          </Button>
+        </div>
+        <div className="space-y-3">
+          {content.howItWorksSteps.map((step, index) => (
+            <div key={index} className="flex items-center gap-3">
+              <Input
+                placeholder="Title (e.g. Browse)"
+                value={step.title}
+                onChange={(e) => updateListItem("howItWorksSteps", index, "title", e.target.value)}
+              />
+              <Input
+                placeholder="Description"
+                value={step.description}
+                onChange={(e) => updateListItem("howItWorksSteps", index, "description", e.target.value)}
+              />
+              <Button variant="ghost" size="icon" onClick={() => removeListItem("howItWorksSteps", index)}>
+                <Trash2 className="size-4 text-rose-500" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="font-semibold text-slate-900">Testimonials</h3>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => addListItem("testimonials", { name: "", role: "", quote: "", avatarUrl: "" })}
+          >
+            <Plus className="size-4" /> Add
+          </Button>
+        </div>
+        <div className="space-y-4">
+          {content.testimonials.map((t, index) => (
+            <div key={index} className="space-y-2 rounded-lg border border-slate-100 p-3">
+              <div className="flex items-center gap-3">
+                <Input
+                  placeholder="Name"
+                  value={t.name}
+                  onChange={(e) => updateListItem("testimonials", index, "name", e.target.value)}
+                />
+                <Input
+                  placeholder="Role (e.g. Regular Customer)"
+                  value={t.role}
+                  onChange={(e) => updateListItem("testimonials", index, "role", e.target.value)}
+                />
+                <Button variant="ghost" size="icon" onClick={() => removeListItem("testimonials", index)}>
+                  <Trash2 className="size-4 text-rose-500" />
+                </Button>
+              </div>
+              <Input
+                placeholder="Quote"
+                value={t.quote}
+                onChange={(e) => updateListItem("testimonials", index, "quote", e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="font-semibold text-slate-900">FAQs</h3>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => addListItem("faqs", { question: "", answer: "" })}
+          >
+            <Plus className="size-4" /> Add
+          </Button>
+        </div>
+        <div className="space-y-4">
+          {content.faqs.map((faq, index) => (
+            <div key={index} className="space-y-2 rounded-lg border border-slate-100 p-3">
+              <div className="flex items-center gap-3">
+                <Input
+                  placeholder="Question"
+                  value={faq.question}
+                  onChange={(e) => updateListItem("faqs", index, "question", e.target.value)}
+                />
+                <Button variant="ghost" size="icon" onClick={() => removeListItem("faqs", index)}>
+                  <Trash2 className="size-4 text-rose-500" />
+                </Button>
+              </div>
+              <Input
+                placeholder="Answer"
+                value={faq.answer}
+                onChange={(e) => updateListItem("faqs", index, "answer", e.target.value)}
+              />
             </div>
           ))}
         </div>
