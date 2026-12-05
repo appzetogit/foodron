@@ -50,7 +50,8 @@ export const PayoutV2 = () => {
               hour: '2-digit',
               minute: '2-digit'
             }) : null,
-            failureReason: t.failureReason || null
+            failureReason: t.failureReason || t.rejectionReason || null,
+            paymentProof: t.paymentProof || null
           })));
         }
       } catch (err) {
@@ -151,6 +152,15 @@ export const PayoutV2 = () => {
                         <p className="text-red-600 text-[11px] mt-2 font-bold">
                           Reason: {withdrawal.failureReason}
                         </p>
+                      )}
+                      {withdrawal.paymentProof && (
+                        <a href={withdrawal.paymentProof} target="_blank" rel="noopener noreferrer" className="inline-block mt-2">
+                          <img
+                            src={withdrawal.paymentProof}
+                            alt="Payment proof"
+                            className="w-16 h-16 object-contain border border-gray-200 rounded-md bg-white"
+                          />
+                        </a>
                       )}
                     </div>
                   </div>

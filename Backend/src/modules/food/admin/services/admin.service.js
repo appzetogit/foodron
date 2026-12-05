@@ -8773,7 +8773,7 @@ export async function getWithdrawals(query = {}) {
     return { requests, total, page, limit };
 }
 
-export async function updateWithdrawalStatus(id, { status, adminNote, rejectionReason, transactionId }, adminUser = null) {
+export async function updateWithdrawalStatus(id, { status, adminNote, rejectionReason, transactionId, paymentProof }, adminUser = null) {
     if (!id || !mongoose.Types.ObjectId.isValid(id)) throw new ValidationError('Invalid withdrawal ID');
 
     const existing = await FoodRestaurantWithdrawal.findById(id).lean();
@@ -8853,6 +8853,11 @@ export async function updateWithdrawalStatus(id, { status, adminNote, rejectionR
         throw new ValidationError(`Withdrawal is already ${currentStatus}`);
     }
 
+    const proof = typeof paymentProof === 'string' ? paymentProof.trim() : '';
+    if (!proof && !existing.paymentProof) {
+        throw new ValidationError('Payment proof image is required to approve a withdrawal');
+    }
+
     const claimed = await FoodRestaurantWithdrawal.findOneAndUpdate(
         { _id: id, status: { $in: ['pending', 'processing'] } },
         {
@@ -8861,6 +8866,7 @@ export async function updateWithdrawalStatus(id, { status, adminNote, rejectionR
                 adminNote,
                 rejectionReason,
                 transactionId,
+                ...(proof ? { paymentProof: proof } : {}),
             },
         },
         { new: true }
@@ -8896,6 +8902,7 @@ export async function updateWithdrawalStatus(id, { status, adminNote, rejectionR
                 rejectionReason: 1,
                 transactionId: 1,
                 processedAt: 1,
+                paymentProof: 1,
             },
         });
         throw new ValidationError(
@@ -9004,7 +9011,7 @@ export async function getDeliveryWithdrawals(query = {}) {
     return { requests, total, page, limit };
 }
 
-export async function updateDeliveryWithdrawalStatus(id, { status, adminNote, rejectionReason, transactionId }, adminUser = null) {
+export async function updateDeliveryWithdrawalStatus(id, { status, adminNote, rejectionReason, transactionId, paymentProof }, adminUser = null) {
     if (!id || !mongoose.Types.ObjectId.isValid(id)) throw new ValidationError('Invalid withdrawal ID');
 
     const nextStatus = String(status || '').trim().toLowerCase();
@@ -9016,12 +9023,18 @@ export async function updateDeliveryWithdrawalStatus(id, { status, adminNote, re
     if (!existing) throw new ValidationError('Withdrawal request not found');
     if (existing.status !== 'pending') throw new ValidationError(`Withdrawal is already ${existing.status}`);
 
+    const proof = typeof paymentProof === 'string' ? paymentProof.trim() : '';
+    if ((nextStatus === 'approved' || nextStatus === 'processed') && !proof) {
+        throw new ValidationError('Payment proof image is required to approve a withdrawal');
+    }
+
     const update = {
         status: nextStatus === 'processed' ? 'approved' : nextStatus,
         adminNote,
         rejectionReason,
         transactionId,
-        processedAt: new Date()
+        processedAt: new Date(),
+        ...(proof ? { paymentProof: proof } : {}),
     };
 
     // Atomic claim so concurrent admins cannot double-approve / double-debit
@@ -9059,6 +9072,7 @@ export async function updateDeliveryWithdrawalStatus(id, { status, adminNote, re
                         rejectionReason: 1,
                         transactionId: 1,
                         processedAt: 1,
+                        paymentProof: 1,
                     },
                 });
                 throw new ValidationError(

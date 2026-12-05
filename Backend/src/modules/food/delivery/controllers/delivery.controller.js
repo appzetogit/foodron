@@ -306,6 +306,9 @@ export const getWalletController = async (req, res, next) => {
                     status: w.status === 'pending' ? 'Pending' : (w.status === 'approved' ? 'Completed' : 'Rejected'),
                     date: w.createdAt,
                     createdAt: w.createdAt,
+                    processedAt: w.processedAt || null,
+                    rejectionReason: w.status === 'rejected' ? (w.rejectionReason || '') : '',
+                    paymentProof: w.paymentProof || '',
                     description: `Withdrawal Request - ${w.paymentMethod}`
                 }));
             } else if (requestedTypeRaw === 'deduction') {

@@ -460,11 +460,11 @@ export const adminAPI = {
     }),
   /** Delivery withdrawal aliases */
   getDeliveryWithdrawalRequests: (params) => adminAPI.getDeliveryWithdrawals(params),
-  approveDeliveryWithdrawal: (id) => adminAPI.updateDeliveryWithdrawalStatus(id, { status: "approved" }),
+  approveDeliveryWithdrawal: (id, paymentProof) => adminAPI.updateDeliveryWithdrawalStatus(id, { status: "approved", paymentProof }),
   rejectDeliveryWithdrawal: (id, reason) => adminAPI.updateDeliveryWithdrawalStatus(id, { status: "rejected", rejectionReason: reason }),
   // Aliases for RestaurantWithdraws page
   getWithdrawalRequests: (params) => adminAPI.getWithdrawals(params),
-  approveWithdrawalRequest: (id) => adminAPI.updateWithdrawalStatus(id, { status: "approved" }),
+  approveWithdrawalRequest: (id, paymentProof) => adminAPI.updateWithdrawalStatus(id, { status: "approved", paymentProof }),
   rejectWithdrawalRequest: (id, reason) => adminAPI.updateWithdrawalStatus(id, { status: "rejected", rejectionReason: reason }),
   /** Delivery boy wallets (stub until backend implements - returns empty so list still loads) */
   getDeliveryBoyWallets: (params) =>

@@ -39,6 +39,8 @@ const foodRestaurantWithdrawalSchema = new mongoose.Schema({
     adminNote: String,
     rejectionReason: String,
     transactionId: String, // Final bank transaction reference from admin
+    /** Payment proof (e.g. transaction screenshot) admin attaches on approval. */
+    paymentProof: { type: String, default: '' },
     processedAt: Date,
     /** Set inside settle txn so approve retries after crash do not re-consume shares */
     ledgerSettled: { type: Boolean, default: false },

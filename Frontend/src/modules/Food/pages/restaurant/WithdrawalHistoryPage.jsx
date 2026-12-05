@@ -51,7 +51,8 @@ export default function WithdrawalHistoryPage() {
                   : 'Pending',
         rejectionReason: h.rejectionReason,
         requestedAt: h.createdAt,
-        processedAt: h.processedAt
+        processedAt: h.processedAt,
+        paymentProof: h.paymentProof
       }))
 
       setWithdrawalRequests(mapped)
@@ -173,6 +174,15 @@ export default function WithdrawalHistoryPage() {
                     )}
                     {(request.status === 'Rejected' || request.status === 'Cancelled') && request.rejectionReason && (
                       <p className="text-xs text-red-600 mt-2">{request.rejectionReason}</p>
+                    )}
+                    {request.paymentProof && (
+                      <a href={request.paymentProof} target="_blank" rel="noopener noreferrer" className="inline-block mt-2">
+                        <img
+                          src={request.paymentProof}
+                          alt="Payment proof"
+                          className="w-16 h-16 object-contain border border-gray-200 rounded-md bg-white"
+                        />
+                      </a>
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-2">

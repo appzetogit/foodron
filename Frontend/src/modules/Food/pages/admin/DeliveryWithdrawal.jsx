@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react"
 import { Search, Wallet, Eye, CheckCircle, XCircle, Loader2, Package, QrCode } from "lucide-react"
-import { adminAPI } from "@food/api"
+import { adminAPI, uploadAPI } from "@food/api"
 import { toast } from "sonner"
 import {
   Dialog,
@@ -79,6 +79,8 @@ export default function DeliveryWithdrawal() {
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [showApproveModal, setShowApproveModal] = useState(false)
   const [requestToApprove, setRequestToApprove] = useState(null)
+  const [proofFile, setProofFile] = useState(null)
+  const [uploadingProof, setUploadingProof] = useState(false)
 
   useEffect(() => {
     fetchRequests()
@@ -151,13 +153,26 @@ export default function DeliveryWithdrawal() {
   const confirmApprove = async () => {
     if (!requestToApprove) return
     const id = requestToApprove
+    if (!proofFile) {
+      toast.error("Please upload payment proof image")
+      return
+    }
     try {
       setProcessingAction(id)
-      const response = await adminAPI.updateDeliveryWithdrawalStatus(id, { status: "Approved" })
+      setUploadingProof(true)
+      const uploadRes = await uploadAPI.uploadMedia(proofFile, { folder: 'food/withdrawals/proof' })
+      const proofUrl = uploadRes?.data?.data?.url || uploadRes?.data?.url || ''
+      setUploadingProof(false)
+      if (!proofUrl) {
+        toast.error("Failed to upload payment proof image")
+        return
+      }
+      const response = await adminAPI.updateDeliveryWithdrawalStatus(id, { status: "Approved", paymentProof: proofUrl })
       if (response?.data?.success) {
         toast.success("Withdrawal request approved successfully")
         setShowApproveModal(false)
         setRequestToApprove(null)
+        setProofFile(null)
         fetchRequests()
       } else {
         toast.error(response?.data?.message || "Failed to approve")
@@ -168,6 +183,7 @@ export default function DeliveryWithdrawal() {
       toast.error(msg)
     } finally {
       setProcessingAction(null)
+      setUploadingProof(false)
     }
   }
 
@@ -452,6 +468,20 @@ export default function DeliveryWithdrawal() {
                     </span>
                   </p>
                 </div>
+                {selectedRequest.paymentProof && (
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">Payment Proof</label>
+                    <div className="mt-2">
+                      <a href={selectedRequest.paymentProof} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={selectedRequest.paymentProof}
+                          alt="Payment Proof"
+                          className="w-32 h-32 object-contain border border-slate-200 rounded-md bg-white"
+                        />
+                      </a>
+                    </div>
+                  </div>
+                )}
                 {selectedRequest.rejectionReason && (
                   <div>
                     <label className="text-xs font-semibold text-slate-500 uppercase">Rejection reason</label>
@@ -472,21 +502,42 @@ export default function DeliveryWithdrawal() {
         </Dialog>
 
         {/* Approve modal */}
-        <Dialog open={showApproveModal} onOpenChange={setShowApproveModal}>
+        <Dialog open={showApproveModal} onOpenChange={(open) => {
+          setShowApproveModal(open)
+          if (!open) {
+            setRequestToApprove(null)
+            setProofFile(null)
+          }
+        }}>
           <DialogContent className="max-w-md bg-white p-0">
             <DialogHeader className="px-6 pt-6 pb-4">
               <DialogTitle>Approve withdrawal request</DialogTitle>
             </DialogHeader>
-            <div className="px-6 pb-6">
+            <div className="px-6 pb-6 space-y-3">
               <p className="text-sm text-slate-600">
                 Are you sure you want to approve this withdrawal request?
               </p>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase">
+                  Payment Proof <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                  className="mt-1 block w-full text-sm text-slate-700 border border-slate-300 rounded-lg cursor-pointer file:mr-3 file:py-2 file:px-3 file:rounded-l-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:text-sm"
+                />
+                {proofFile && (
+                  <p className="text-xs text-slate-500 mt-1">Selected: {proofFile.name}</p>
+                )}
+              </div>
             </div>
             <DialogFooter className="px-6 pb-6 flex gap-2">
               <button
                 onClick={() => {
                   setShowApproveModal(false)
                   setRequestToApprove(null)
+                  setProofFile(null)
                 }}
                 className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
               >
@@ -494,10 +545,10 @@ export default function DeliveryWithdrawal() {
               </button>
               <button
                 onClick={confirmApprove}
-                disabled={processingAction === requestToApprove || !canEdit}
+                disabled={processingAction === requestToApprove || !canEdit || !proofFile}
                 className="px-4 py-2 text-sm font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {processingAction === requestToApprove ? "Approving…" : "Approve"}
+                {uploadingProof ? "Uploading…" : processingAction === requestToApprove ? "Approving…" : "Approve"}
               </button>
             </DialogFooter>
           </DialogContent>

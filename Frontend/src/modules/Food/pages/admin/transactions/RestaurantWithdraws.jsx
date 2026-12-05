@@ -3,7 +3,7 @@ import { Search, Download, ChevronDown, Eye, Settings, Building, ArrowUpDown, Fi
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@food/components/ui/dialog"
 import { exportTransactionsToCSV, exportTransactionsToExcel, exportTransactionsToPDF, exportTransactionsToJSON } from "@food/components/admin/transactions/transactionsExportUtils"
-import { adminAPI } from "@food/api"
+import { adminAPI, uploadAPI } from "@food/api"
 import { toast } from "sonner"
 import { useAuth } from "@core/context/AuthContext"
 import { getCurrentUser } from "@food/utils/auth"
@@ -68,6 +68,8 @@ export default function RestaurantWithdraws() {
   const [rejectionReason, setRejectionReason] = useState("")
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [showApproveModal, setShowApproveModal] = useState(false)
+  const [proofFile, setProofFile] = useState(null)
+  const [uploadingProof, setUploadingProof] = useState(false)
   const [visibleColumns, setVisibleColumns] = useState({
     si: true,
     amount: true,
@@ -153,14 +155,27 @@ export default function RestaurantWithdraws() {
     }
     const id = selectedWithdraw?.id
     if (!id) return
+    if (!proofFile) {
+      toast.error('Please upload payment proof image')
+      return
+    }
 
     try {
       setProcessingAction(id)
-      const response = await adminAPI.approveWithdrawalRequest(id)
+      setUploadingProof(true)
+      const uploadRes = await uploadAPI.uploadMedia(proofFile, { folder: 'food/withdrawals/proof' })
+      const proofUrl = uploadRes?.data?.data?.url || uploadRes?.data?.url || ''
+      setUploadingProof(false)
+      if (!proofUrl) {
+        toast.error('Failed to upload payment proof image')
+        return
+      }
+      const response = await adminAPI.approveWithdrawalRequest(id, proofUrl)
       if (response.data?.success) {
         toast.success('Withdrawal request approved successfully')
         setShowApproveModal(false)
         setSelectedWithdraw(null)
+        setProofFile(null)
         fetchWithdrawals()
       } else {
         toast.error(response.data?.message || 'Failed to approve withdrawal request')
@@ -170,6 +185,7 @@ export default function RestaurantWithdraws() {
       toast.error(error.response?.data?.message || 'Failed to approve withdrawal request')
     } finally {
       setProcessingAction(null)
+      setUploadingProof(false)
     }
   }
 
@@ -580,6 +596,20 @@ export default function RestaurantWithdraws() {
                     ) : null}
                   </div>
                 </div>
+                {selectedWithdraw.paymentProof && (
+                  <div className="border-t border-slate-200 pt-4">
+                    <label className="text-xs font-semibold text-slate-500 uppercase">Payment Proof</label>
+                    <div className="mt-2">
+                      <a href={selectedWithdraw.paymentProof} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={selectedWithdraw.paymentProof}
+                          alt="Payment Proof"
+                          className="w-32 h-32 object-contain border border-slate-200 rounded-md bg-white"
+                        />
+                      </a>
+                    </div>
+                  </div>
+                )}
                 {selectedWithdraw.rejectionReason && (
                   <div>
                     <label className="text-xs font-semibold text-slate-500 uppercase">Rejection Reason</label>
@@ -602,7 +632,10 @@ export default function RestaurantWithdraws() {
         {/* Approve Confirm Modal */}
         <Dialog open={showApproveModal} onOpenChange={(open) => {
           setShowApproveModal(open)
-          if (!open && !showRejectModal && !isViewOpen) setSelectedWithdraw(null)
+          if (!open) {
+            setProofFile(null)
+            if (!showRejectModal && !isViewOpen) setSelectedWithdraw(null)
+          }
         }}>
           <DialogContent className="max-w-md bg-white p-0">
             <DialogHeader className="px-6 pt-6 pb-4">
@@ -628,12 +661,27 @@ export default function RestaurantWithdraws() {
                   </p>
                 </div>
               )}
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase">
+                  Payment Proof <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                  className="mt-1 block w-full text-sm text-slate-700 border border-slate-300 rounded-lg cursor-pointer file:mr-3 file:py-2 file:px-3 file:rounded-l-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:text-sm"
+                />
+                {proofFile && (
+                  <p className="text-xs text-slate-500 mt-1">Selected: {proofFile.name}</p>
+                )}
+              </div>
             </div>
             <DialogFooter className="px-6 pb-6 flex gap-2">
               <button
                 onClick={() => {
                   setShowApproveModal(false)
                   setSelectedWithdraw(null)
+                  setProofFile(null)
                 }}
                 className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all"
               >
@@ -641,10 +689,10 @@ export default function RestaurantWithdraws() {
               </button>
               <button
                 onClick={handleApprove}
-                disabled={processingAction === selectedWithdraw?.id || !canEdit}
+                disabled={processingAction === selectedWithdraw?.id || !canEdit || !proofFile}
                 className="px-4 py-2 text-sm font-medium rounded-lg bg-green-600 text-white hover:bg-green-700 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {processingAction === selectedWithdraw?.id ? 'Approving...' : 'Confirm Approve'}
+                {uploadingProof ? 'Uploading...' : processingAction === selectedWithdraw?.id ? 'Approving...' : 'Confirm Approve'}
               </button>
             </DialogFooter>
           </DialogContent>

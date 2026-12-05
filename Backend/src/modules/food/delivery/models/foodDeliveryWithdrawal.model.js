@@ -33,6 +33,8 @@ const foodDeliveryWithdrawalSchema = new mongoose.Schema({
     adminNote: String,
     rejectionReason: String,
     transactionId: String, // Final bank transaction reference from admin
+    /** Payment proof (e.g. transaction screenshot) admin attaches on approval. */
+    paymentProof: { type: String, default: '' },
     processedAt: Date
 }, { 
     collection: 'food_delivery_withdrawals', 
