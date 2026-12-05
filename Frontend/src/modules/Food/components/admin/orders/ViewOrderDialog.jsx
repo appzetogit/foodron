@@ -745,10 +745,10 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                 const subtotal = Number(order.subtotal ?? order.totalItemAmount ?? 0);
                 const packagingFeeAmt = Number(order.packagingFee ?? 0);
                 const gross = subtotal + packagingFeeAmt;
-                if (commission <= 0 && commissionPct <= 0 && platformFeeAmt <= 0 && restaurantDeliveryFee <= 0) return null;
+                if (commission <= 0 && commissionPct <= 0 && restaurantDeliveryFee <= 0) return null;
                 const netPayable = Math.max(
                   0,
-                  gross - commission - platformFeeAmt - restaurantDeliveryFee - restaurantDiscountShare
+                  gross - commission - restaurantDeliveryFee - restaurantDiscountShare
                 );
                 return (
                   <div className="pt-2 mt-2 border-t border-dashed border-slate-200 space-y-2">
@@ -768,8 +768,8 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                     </div>
                     {platformFeeAmt > 0 && (
                       <div className="flex justify-between text-sm items-center">
-                        <span className="text-slate-600">Platform Fee <span className="text-[10px] text-slate-400 font-normal">(kept by admin)</span></span>
-                        <span className="font-medium text-amber-600">-₹{platformFeeAmt.toFixed(2)}</span>
+                        <span className="text-slate-600">Platform Fee <span className="text-[10px] text-slate-400 font-normal">(paid by customer straight to admin, not part of restaurant's payout)</span></span>
+                        <span className="font-medium text-slate-400">₹{platformFeeAmt.toFixed(2)}</span>
                       </div>
                     )}
                     {restaurantDeliveryFee > 0 && (
