@@ -604,7 +604,7 @@ export default function RestaurantOTP() {
 
               <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 flex gap-3">
                 <div className="flex-1 text-xs text-amber-800 leading-relaxed font-medium">
-                  <strong>Please note:</strong> Re-onboarding will clear your previous draft. You must fill out the form entirely from scratch.
+                  <strong>Please note:</strong> "Edit &amp; Re-apply" keeps your previous details so you can fix them. "Start Fresh" clears them and you fill the form from scratch.
                 </div>
               </div>
             </div>
@@ -613,8 +613,27 @@ export default function RestaurantOTP() {
             <div className="px-6 pb-6 pt-2 flex flex-col gap-2.5">
               <button
                 type="button"
+                onClick={() => {
+                  sessionStorage.setItem("restaurantReonboard", "true")
+                  sessionStorage.setItem("restaurantReapplyEdit", "true")
+                  if (rejectionModalData.phone) {
+                    localStorage.setItem("restaurant_pendingPhone", rejectionModalData.phone);
+                  }
+                  setRejectionModalData({ isOpen: false, reason: "", phone: "" });
+                  navigate("/food/restaurant/onboarding", {
+                    replace: true,
+                    state: { verifiedPhone: rejectionModalData.phone },
+                  });
+                }}
+                className="w-full h-14 bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-700 hover:to-red-600 text-white rounded-2xl font-black text-sm tracking-widest uppercase shadow-lg shadow-red-500/20 active:scale-[0.98] transition-all"
+              >
+                Edit &amp; Re-apply
+              </button>
+              <button
+                type="button"
                 onClick={async () => {
                   await clearOnboardingDraft()
+                  sessionStorage.removeItem("restaurantReapplyEdit")
                   sessionStorage.setItem("restaurantReonboard", "true")
                   if (rejectionModalData.phone) {
                     localStorage.setItem("restaurant_pendingPhone", rejectionModalData.phone);
@@ -622,9 +641,9 @@ export default function RestaurantOTP() {
                   setRejectionModalData({ isOpen: false, reason: "", phone: "" });
                   navigate("/food/restaurant/onboarding", { replace: true });
                 }}
-                className="w-full h-14 bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-700 hover:to-red-600 text-white rounded-2xl font-black text-sm tracking-widest uppercase shadow-lg shadow-red-500/20 active:scale-[0.98] transition-all"
+                className="w-full h-12 bg-white border border-red-200 text-red-600 rounded-2xl font-bold text-sm tracking-wider hover:bg-red-50 transition-all"
               >
-                Re-apply / Start Fresh
+                Start Fresh
               </button>
               <button
                 type="button"

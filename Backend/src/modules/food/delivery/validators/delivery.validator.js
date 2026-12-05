@@ -18,6 +18,9 @@ const deliveryRegisterSchema = z.object({
     address: z.string().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
+    // zod strips unknown keys; without these the service always saw no zone.
+    zoneId: z.string().min(1, 'Zone is required'),
+    serviceAreaId: z.string().optional().or(z.literal('')),
     vehicleType: z.string().optional(),
     vehicleName: z.string().optional(),
     vehicleNumber: z.string().optional(),

@@ -8617,7 +8617,10 @@ export async function updateZone(id, body) {
 
 export async function deleteZone(id) {
     const zone = await FoodZone.findByIdAndDelete(id);
-    return zone ? { id } : null;
+    if (!zone) return null;
+    // Service areas belong to the zone; don't leave orphans behind.
+    await FoodServiceArea.deleteMany({ zoneId: zone._id });
+    return { id };
 }
 
 // ----- Service Areas (sub-polygons inside a Zone, data-filtering only) -----

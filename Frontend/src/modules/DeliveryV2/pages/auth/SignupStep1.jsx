@@ -133,7 +133,16 @@ export default function SignupStep1() {
       try {
         const res = await zoneAPI.getPublicZones()
         const list = res?.data?.data?.zones || res?.data?.zones || []
-        if (!cancelled) setZones(Array.isArray(list) ? list : [])
+        if (!cancelled) {
+          const safe = Array.isArray(list) ? list : []
+          setZones(safe)
+          // Saved zone may have been deleted since; force re-selection.
+          setFormData(prev =>
+            prev.zoneId && !safe.some(z => z._id === prev.zoneId)
+              ? { ...prev, zoneId: "", serviceAreaId: "" }
+              : prev
+          )
+        }
       } catch (err) {
         debugError("Failed to load zones:", err)
         if (!cancelled) setZones([])
