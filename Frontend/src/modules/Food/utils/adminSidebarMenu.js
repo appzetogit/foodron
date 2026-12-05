@@ -259,6 +259,7 @@ export const adminSidebarMenu = [
     permissionKey: "banner_settings",
     items: [
       { type: "link", label: "Landing Page Management", permissionKey: "landing_page", path: "/admin/food/hero-banner-management", icon: "Image" },
+      { type: "link", label: "Landing Page Builder", permissionKey: "marketing_landing", path: "/admin/food/landing-page-builder", icon: "Layout" },
     ],
   },
   {

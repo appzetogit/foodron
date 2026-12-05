@@ -11,9 +11,11 @@ import ModuleEnabledRoute, { getFirstEnabledModulePath } from '@core/guards/Modu
 import { useSettings } from '@core/context/SettingsContext'
 import FoodProtectedRoute from '../modules/Food/components/ProtectedRoute'
 import { AuthPageGuard } from '@core/guards/RouteGuard'
-import { applyNativeShellClasses } from '@/shared/utils/nativeShell'
+import { applyNativeShellClasses, isNativeLikeShell } from '@/shared/utils/nativeShell'
 
 const NATIVE_LAST_ROUTE_KEY = 'native_last_route'
+
+const MarketingLandingPage = lazy(() => import('../modules/Food/pages/marketing/LandingPage'))
 
 // Lazy load the Food service module (Quick-spicy app)
 const FoodApp = lazy(() => import('../modules/Food/routes'))
@@ -73,6 +75,23 @@ const DefaultHomeRedirect = () => {
       to={`${getFirstEnabledModulePath(settings)}${location.search}`}
       replace
     />
+  )
+}
+
+/**
+ * Native app shells (Flutter/React Native webview wrapping this build) must keep
+ * landing directly on the first enabled module, as before — the marketing page is
+ * for browser visitors only.
+ */
+const RootRoute = () => {
+  if (isNativeLikeShell()) {
+    return <DefaultHomeRedirect />
+  }
+
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <MarketingLandingPage />
+    </Suspense>
   )
 }
 
@@ -140,8 +159,8 @@ const AppRoutes = () => {
 
   return (
     <Routes>
-        {/* Root lands on the first enabled customer module */}
-        <Route path="/" element={<DefaultHomeRedirect />} />
+        {/* Root shows the marketing landing page for browsers; native app shells skip straight to the first enabled module */}
+        <Route path="/" element={<RootRoute />} />
 
         {/* Auth Module */}
         <Route

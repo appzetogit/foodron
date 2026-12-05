@@ -377,27 +377,32 @@ const buildCustomerReceiptPdfDocument = async (order, settings = {}) => {
   drawReceiptLine(doc, y, receiptWidth, margin, "dashed")
   y += 5
 
+  const qtyColX = receiptWidth - margin - 34
+  const rateColX = receiptWidth - margin - 20
+  const amtColX = receiptWidth - margin
+
   doc.setFont("courier", "bold")
-  doc.setFontSize(8)
+  doc.setFontSize(7.5)
   doc.text("Item", margin, y)
-  doc.text("Qty", receiptWidth - margin - 24, y, { align: "right" })
-  doc.text("Rate", receiptWidth - margin - 14, y, { align: "right" })
-  doc.text("Amt", receiptWidth - margin, y, { align: "right" })
+  doc.text("Qty", qtyColX, y, { align: "right" })
+  doc.text("Rate", rateColX, y, { align: "right" })
+  doc.text("Amt", amtColX, y, { align: "right" })
   y += 2
   drawReceiptLine(doc, y, receiptWidth, margin, "solid", 0.35)
   y += 4
 
   itemRows.forEach((row) => {
     doc.setFont("courier", "bold")
-    doc.setFontSize(8)
-    const nameLines = wrapReceiptText(doc, row.title, contentWidth - 26)
+    doc.setFontSize(7.5)
+    const nameLines = wrapReceiptText(doc, row.title, contentWidth - 36)
     nameLines.forEach((line, index) => {
       doc.text(line, margin, y)
       if (index === 0) {
         doc.setFont("courier", "normal")
-        doc.text(String(row.qty), receiptWidth - margin - 24, y, { align: "right" })
-        doc.text(formatRupee(row.unitPrice), receiptWidth - margin - 14, y, { align: "right" })
-        doc.text(formatRupee(row.lineTotal), receiptWidth - margin, y, { align: "right" })
+        doc.setFontSize(7.5)
+        doc.text(String(row.qty), qtyColX, y, { align: "right" })
+        doc.text(formatRupee(row.unitPrice), rateColX, y, { align: "right" })
+        doc.text(formatRupee(row.lineTotal), amtColX, y, { align: "right" })
       }
       y += 3.6
     })
@@ -902,10 +907,10 @@ export const generateOrderInvoice = async (order, options = {}) => {
       margin: { left: 14, right: 14 },
     })
 
-    let summaryStartY = (doc.lastAutoTable?.finalY || 130) + 10
+    let summaryStartY = (doc.lastAutoTable?.finalY || 130) + 18
     if (summaryStartY > 195) {
       doc.addPage()
-      summaryStartY = 25
+      summaryStartY = 33
     }
     doc.setDrawColor(226, 232, 240)
     doc.setFillColor(248, 250, 252)

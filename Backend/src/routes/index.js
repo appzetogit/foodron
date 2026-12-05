@@ -4,6 +4,7 @@ import deliveryRoutes from '../modules/food/delivery/routes/delivery.routes.js';
 import restaurantRoutes from '../modules/food/restaurant/routes/restaurant.routes.js';
 import mediaRoutes from '../modules/media/routes/media.routes.js';
 import landingRoutes from '../modules/food/landing/routes/landing.routes.js';
+import marketingLandingPageRoutes from '../modules/food/landing/routes/marketingLandingPage.routes.js';
 import uploadRoutes from '../modules/uploads/routes/upload.routes.js';
 import restaurantAdminRoutes from '../modules/food/admin/routes/admin.routes.js';
 import userRoutes from '../modules/food/user/routes/user.routes.js';
@@ -46,6 +47,7 @@ router.use('/v1/media', mediaRoutes);
 router.use('/v1/food/subscriptions', requireEnabledModule('food'), subscriptionRoutes);
 // Landing & hero-banners for Food user app (paths start with /food/hero-banners/...)
 router.use('/v1/food', requireEnabledModule('food'), landingRoutes);
+router.use('/v1/food', marketingLandingPageRoutes);
 router.use('/v1/food/search', requireEnabledModule('food'), searchRoutes);
 router.use('/v1/uploads', uploadRoutes);
 
