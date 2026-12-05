@@ -134,6 +134,10 @@ export const validateOnboardingStep2 = (step2) => {
     errors.profileImage = "Please upload a valid restaurant profile image"
   }
 
+  if (!step2.cuisines || step2.cuisines.length === 0) {
+    errors.cuisines = "Please select at least one cuisine"
+  }
+
   if (!step2.openingTime?.trim()) {
     errors.openingTime = "Opening time is required"
   }

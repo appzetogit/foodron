@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react"
-import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
-import { loadGoogleMaps as loadGoogleMapsSdk } from "@core/services/googleMapsLoader"
+import { CUISINE_OPTIONS } from "@food/constants/cuisines"
+import OnboardingLocationSection from "@food/components/restaurant/OnboardingLocationSection"
 import { useNavigate } from "react-router-dom"
 import { Building2, Info, Tag, Upload, Calendar, FileText, MapPin, CheckCircle2, X, Image as ImageIcon, Clock, Loader2 } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@food/components/ui/dialog"
@@ -50,15 +50,7 @@ const isPointInPolygon = (lat, lng, polygon) => {
 }
 
 
-const cuisinesOptions = [
-  "North Indian",
-  "South Indian",
-  "Chinese",
-  "Pizza",
-  "Burgers",
-  "Bakery",
-  "Cafe",
-]
+const cuisinesOptions = CUISINE_OPTIONS
 
 const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -199,8 +191,6 @@ export default function AddRestaurant() {
   const [formErrors, setFormErrors] = useState({})
   const [zones, setZones] = useState([])
   const [zonesLoading, setZonesLoading] = useState(false)
-  const [serviceAreas, setServiceAreas] = useState([])
-  const [serviceAreasLoading, setServiceAreasLoading] = useState(false)
   const [isHydrated, setIsHydrated] = useState(false)
 
   // Step 1: Basic Info
@@ -469,9 +459,12 @@ export default function AddRestaurant() {
     if (!step1.location?.area?.trim()) errors.push("Area/Sector/Locality is required")
     if (!step1.location?.city?.trim()) errors.push("City is required")
 
+    const hasPin = step1.location?.latitude !== "" && step1.location?.longitude !== "" &&
+      step1.location?.latitude != null && step1.location?.longitude != null
+    if (step1.zoneId && !hasPin) errors.push("Please search and pin the restaurant location on the map")
     const lat = Number(step1.location?.latitude)
     const lng = Number(step1.location?.longitude)
-    if (step1.zoneId && Number.isFinite(lat) && Number.isFinite(lng)) {
+    if (step1.zoneId && hasPin && Number.isFinite(lat) && Number.isFinite(lng)) {
       const selectedZone = zones.find((z) => String(z._id || z.id) === step1.zoneId)
       if (selectedZone?.coordinates?.length >= 3 && !isPointInPolygon(lat, lng, selectedZone.coordinates)) {
         errors.push("Selected address is outside the selected zone")
@@ -710,15 +703,6 @@ export default function AddRestaurant() {
     }
   }
 
-  const locationSearchInputRef = useRef(null)
-  const placesAutocompleteRef = useRef(null)
-  const mapsScriptLoadedRef = useRef(false)
-
-  // Manual search states for fallback
-  const [locationSearchValue, setLocationSearchValue] = useState("")
-  const [locationSuggestions, setLocationSuggestions] = useState([])
-  const [isSearchingLocation, setIsSearchingLocation] = useState(false)
-
   useEffect(() => {
     if (step !== 1) return
     let cancelled = false
@@ -741,218 +725,41 @@ export default function AddRestaurant() {
     }
   }, [step])
 
-  // Service areas belong to one zone — refetch whenever the selected zone changes.
-  useEffect(() => {
-    if (step !== 1 || !step1.zoneId) {
-      setServiceAreas([])
+  const emptyLocation = {
+    formattedAddress: "", addressLine1: "", addressLine2: "", area: "", city: "",
+    state: "", pincode: "", landmark: "", latitude: "", longitude: "",
+  }
+
+  // Changing zone/service area invalidates the pinned location (same as restaurant onboarding).
+  const handleZoneChange = (zoneId) =>
+    setStep1((prev) => ({ ...prev, zoneId, serviceAreaId: "", location: { ...emptyLocation } }))
+
+  const handleServiceAreaChange = (serviceAreaId) =>
+    setStep1((prev) => ({ ...prev, serviceAreaId, location: { ...emptyLocation } }))
+
+  const handleLocationChange = (payload) => {
+    if (payload?.outsideZone) {
+      setStep1((prev) => ({
+        ...prev,
+        location: { ...prev.location, latitude: "", longitude: "", formattedAddress: "" },
+      }))
       return
     }
-    let cancelled = false
-    setServiceAreasLoading(true)
-    zoneAPI
-      .getPublicServiceAreas(step1.zoneId)
-      .then((res) => {
-        const list = res?.data?.data?.serviceAreas || []
-        if (!cancelled) setServiceAreas(Array.isArray(list) ? list : [])
-      })
-      .catch(() => {
-        if (!cancelled) setServiceAreas([])
-      })
-      .finally(() => {
-        if (!cancelled) setServiceAreasLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [step, step1.zoneId])
-
-  // Initialize Google Places Autocomplete for Step 1 location search.
-  useEffect(() => {
-    if (step !== 1) return
-
-    let cancelled = false
-    let autocomplete = null
-
-    const init = async () => {
-      // Wait for the input ref to be attached
-      let inputElement = null
-      for (let i = 0; i < 50; i++) {
-        if (locationSearchInputRef.current) {
-          inputElement = locationSearchInputRef.current
-          break
-        }
-        await new Promise((r) => setTimeout(r, 100))
-      }
-      
-      if (!inputElement || cancelled) return
-
-      const loadMaps = async () => {
-        // 1. If already fully loaded and available
-        if (window.google?.maps?.places?.Autocomplete) {
-          mapsScriptLoadedRef.current = true
-          return true
-        }
-
-        // 2. Load API Key
-        const apiKey = await getGoogleMapsApiKey()
-        if (!apiKey) {
-          debugError("Google Maps API Key missing or invalid")
-          return false
-        }
-
-        // 3. Catch Google Maps authentication failures
-        window.gm_authFailure = () => {
-          debugError("Google Maps authentication failed.")
-        }
-
-        // 4. Load via the shared singleton loader (never inject a competing script tag)
-        try {
-          await loadGoogleMapsSdk(apiKey)
-        } catch {
-          return false
-        }
-        if (cancelled) return false
-        const ok = !!window.google?.maps?.places?.Autocomplete
-        mapsScriptLoadedRef.current = ok
-        return ok
-      }
-
-      const parsePlace = (place) => {
-        const formattedAddress = place?.formatted_address || ""
-        const comps = Array.isArray(place?.address_components) ? place.address_components : []
-        const get = (types) => comps.find((c) => types.some((t) => c.types?.includes(t)))?.long_name || ""
-        
-        const area = get(["sublocality_level_1", "sublocality", "neighborhood"]) || get(["locality"])
-        const city = get(["locality"]) || get(["administrative_area_level_2"])
-        const state = get(["administrative_area_level_1"]) || get(["administrative_area_level_2"])
-        const pincode = get(["postal_code"])
-        const lat = place?.geometry?.location?.lat?.()
-        const lng = place?.geometry?.location?.lng?.()
-        
-        return {
-          formattedAddress,
-          area,
-          city,
-          state,
-          pincode,
-          latitude: typeof lat === 'number' ? Number(lat.toFixed(6)) : "",
-          longitude: typeof lng === 'number' ? Number(lng.toFixed(6)) : "",
-        }
-      }
-
-      const ok = await loadMaps()
-      if (!ok || cancelled || !inputElement) return
-
-      if (inputElement.hasAttribute('data-google-places-initialized')) return
-
-      try {
-        autocomplete = new window.google.maps.places.Autocomplete(
-          inputElement,
-          {
-            fields: ["formatted_address", "address_components", "geometry"],
-            componentRestrictions: { country: "in" },
-            types: ["geocode", "establishment"]
-          }
-        )
-        
-        inputElement.setAttribute('data-google-places-initialized', 'true')
-        placesAutocompleteRef.current = autocomplete
-
-        autocomplete.addListener("place_changed", () => {
-          const place = autocomplete.getPlace()
-          if (!place?.geometry) return
-          
-          const parsed = parsePlace(place)
-          setStep1((prev) => ({
-            ...prev,
-            location: {
-              ...prev.location,
-              formattedAddress: parsed.formattedAddress || prev.location.formattedAddress,
-              addressLine1: parsed.formattedAddress || prev.location.addressLine1 || "",
-              area: parsed.area || prev.location.area,
-              city: parsed.city || prev.location.city,
-              state: parsed.state || prev.location.state,
-              pincode: parsed.pincode || prev.location.pincode,
-              latitude: parsed.latitude !== "" ? parsed.latitude : prev.location.latitude,
-              longitude: parsed.longitude !== "" ? parsed.longitude : prev.location.longitude,
-            },
-          }))
-          
-          setLocationSearchValue(parsed.formattedAddress)
-          inputElement.blur()
-        })
-        
-        const pacContainerFix = () => {
-          const applyFix = () => {
-            const containers = document.querySelectorAll('.pac-container');
-            if (containers.length > 0) {
-              containers.forEach(container => {
-                container.style.zIndex = '999999';
-                container.style.pointerEvents = 'auto';
-                container.style.visibility = 'visible';
-                container.style.display = 'block';
-              });
-            }
-          };
-          applyFix();
-          setTimeout(applyFix, 100);
-          setTimeout(applyFix, 300);
-        };
-        
-        inputElement.addEventListener('focus', pacContainerFix);
-        inputElement.addEventListener('input', pacContainerFix);
-      } catch (e) {
-        debugError("Autocomplete error:", e)
-      }
-    }
-
-    init().catch(() => {})
-
-    return () => {
-      cancelled = true
-      if (autocomplete) {
-        try { window.google?.maps?.event?.clearInstanceListeners(autocomplete) } catch {}
-      }
-      if (locationSearchInputRef.current) {
-        locationSearchInputRef.current.removeAttribute('data-google-places-initialized')
-      }
-      placesAutocompleteRef.current = null
-    }
-  }, [step])
-
-  // Hybrid Search Fallback (Nominatim)
-  useEffect(() => {
-    if (step !== 1) return
-    const q = String(locationSearchValue || "").trim()
-    if (q.length < 3) {
-      setLocationSuggestions([])
-      setIsSearchingLocation(false)
-      return
-    }
-
-    const t = setTimeout(async () => {
-      try {
-        setIsSearchingLocation(true)
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=4&q=${encodeURIComponent(q)}&countrycodes=in`
-        const res = await fetch(url, { headers: { Accept: "application/json" } })
-        const json = await res.json()
-        const mapped = (Array.isArray(json) ? json : []).map(r => ({
-          id: r.place_id,
-          display: r.display_name || "",
-          lat: Number(r.lat),
-          lng: Number(r.lon),
-          addr: r.address || {},
-        }))
-        setLocationSuggestions(mapped)
-      } catch (e) {
-        debugError("Nominatim search failed:", e)
-      } finally {
-        setIsSearchingLocation(false)
-      }
-    }, 400)
-
-    return () => clearTimeout(t)
-  }, [locationSearchValue, step])
+    setStep1((prev) => ({
+      ...prev,
+      location: {
+        ...prev.location,
+        formattedAddress: payload.formattedAddress ?? prev.location.formattedAddress,
+        addressLine1: payload.addressLine1 ?? prev.location.addressLine1,
+        area: payload.area ?? prev.location.area,
+        city: payload.city ?? prev.location.city,
+        state: payload.state ?? prev.location.state,
+        pincode: payload.pincode ?? prev.location.pincode,
+        latitude: payload.latitude ?? prev.location.latitude,
+        longitude: payload.longitude ?? prev.location.longitude,
+      },
+    }))
+  }
 
 
   // Render functions for each step
@@ -1049,114 +856,19 @@ export default function AddRestaurant() {
 
       <section className="bg-white p-4 sm:p-6 rounded-md space-y-4">
         <h2 className="text-lg font-semibold text-black">Restaurant contact & location</h2>
-        <div className="relative">
-          <Label className="text-xs text-gray-700">Search location</Label>
-          <div className="relative">
-            <Input
-              ref={locationSearchInputRef}
-              value={locationSearchValue}
-              onChange={(e) => setLocationSearchValue(e.target.value)}
-              className="mt-1 bg-white text-sm"
-              placeholder="Search and select restaurant address..."
-            />
-            {isSearchingLocation && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                <Loader2 className="h-4 w-4 animate-spin text-red-500" />
-              </div>
-            )}
-          </div>
-
-          {locationSuggestions.length > 0 && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-xl z-50 overflow-hidden max-h-60 overflow-y-auto">
-              {locationSuggestions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    const { lat, lng, display, addr } = s
-                    const area = addr.suburb || addr.neighbourhood || addr.city_district || addr.locality || ""
-                    const city = addr.city || addr.town || addr.village || ""
-                    const state = addr.state || ""
-                    const pincode = addr.postcode || ""
-
-                    setStep1((prev) => ({
-                      ...prev,
-                      location: {
-                        ...prev.location,
-                        formattedAddress: display,
-                        addressLine1: display,
-                        area: area || prev.location.area,
-                        city: city || prev.location.city,
-                        state: state || prev.location.state,
-                        pincode: pincode || prev.location.pincode,
-                        latitude: lat,
-                        longitude: lng,
-                      },
-                    }))
-                    setLocationSearchValue(display)
-                    setLocationSuggestions([])
-                  }}
-                  className="w-full px-4 py-2 text-left text-[13px] font-medium text-gray-700 hover:bg-red-50 border-b border-gray-100 last:border-none"
-                >
-                  <span className="truncate">{s.display}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          
-          <p className="text-[11px] text-gray-500 mt-1">
-            Search to auto-fill Area, City, State, Pincode and coordinates.
-          </p>
-        </div>
-        <div>
-          <Label className="text-xs text-gray-700">Service zone*</Label>
-          <select
-            value={step1.zoneId || ""}
-            onChange={(e) => setStep1({ ...step1, zoneId: e.target.value, serviceAreaId: "" })}
-            className="mt-1 w-full h-9 rounded-md border border-input bg-white px-3 text-sm"
-            disabled={zonesLoading}
-          >
-            <option value="">{zonesLoading ? "Loading zones..." : "Select a zone"}</option>
-            {zones.map((z) => {
-              const id = String(z?._id || z?.id || "")
-              const label = z?.name || z?.zoneName || z?.serviceLocation || id
-              return (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              )
-            })}
-          </select>
-          <p className="text-[11px] text-gray-500 mt-1">
-            Choose the service zone where your restaurant will be available.
-          </p>
-        </div>
-        {step1.zoneId && (serviceAreasLoading || serviceAreas.length > 0) && (
-          <div>
-            <Label className="text-xs text-gray-700">Service area (optional)</Label>
-            <select
-              value={step1.serviceAreaId || ""}
-              onChange={(e) => setStep1({ ...step1, serviceAreaId: e.target.value })}
-              className="mt-1 w-full h-9 rounded-md border border-input bg-white px-3 text-sm"
-              disabled={serviceAreasLoading}
-            >
-              <option value="">
-                {serviceAreasLoading ? "Loading service areas..." : "Select a service area (optional)"}
-              </option>
-              {serviceAreas.map((s) => {
-                const id = String(s?._id || s?.id || "")
-                return (
-                  <option key={id} value={id}>
-                    {s?.name || id}
-                  </option>
-                )
-              })}
-            </select>
-            <p className="text-[11px] text-gray-500 mt-1">
-              Optional. Used only to filter/report data by sub-area inside the zone.
-            </p>
-          </div>
-        )}
+        <OnboardingLocationSection
+          zoneId={step1.zoneId}
+          zones={zones}
+          zonesLoading={zonesLoading}
+          serviceAreaId={step1.serviceAreaId}
+          isEditing
+          location={step1.location}
+          onZoneChange={handleZoneChange}
+          onServiceAreaChange={handleServiceAreaChange}
+          onLocationChange={handleLocationChange}
+          zoneError={formErrors.zoneId}
+          locationError={formErrors.locationPin}
+        />
         <div>
           <Label className="text-xs text-gray-700">Primary contact number*</Label>
           <Input

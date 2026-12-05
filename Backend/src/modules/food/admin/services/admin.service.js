@@ -27,6 +27,7 @@ import { FoodEarningAddon } from '../models/earningAddon.model.js';
 import { FoodEarningAddonHistory } from '../models/earningAddonHistory.model.js';
 import { FoodDeliveryCommissionRule } from '../models/deliveryCommissionRule.model.js';
 import { FoodFeeSettings } from '../models/feeSettings.model.js';
+import { normalizeCuisines } from '../../shared/cuisines.js';
 import { normalizeQuickDeliverySettings, mergeQuickDeliveryForAdminSave } from '../../orders/utils/quickDeliveryConstants.js';
 import { FeedbackExperience } from '../models/feedbackExperience.model.js';
 import { FoodUser } from '../../../../core/users/user.model.js';
@@ -4126,16 +4127,9 @@ export async function updateRestaurantById(id, body = {}) {
 
     if (body.cuisines !== undefined) {
         if (Array.isArray(body.cuisines)) {
-            doc.cuisines = body.cuisines
-                .map((c) => toStr(c))
-                .filter(Boolean)
-                .slice(0, 50);
+            doc.cuisines = normalizeCuisines(body.cuisines.map((c) => toStr(c))).slice(0, 50);
         } else if (typeof body.cuisines === 'string') {
-            doc.cuisines = body.cuisines
-                .split(',')
-                .map((c) => toStr(c))
-                .filter(Boolean)
-                .slice(0, 50);
+            doc.cuisines = normalizeCuisines(body.cuisines.split(',').map((c) => toStr(c))).slice(0, 50);
         } else {
             throw new ValidationError('cuisines must be an array or comma-separated string');
         }
@@ -5651,7 +5645,7 @@ export async function createRestaurantByAdmin(body, performer = null) {
         state: toStr(loc.state),
         pincode: toStr(loc.pincode),
         landmark: toStr(loc.landmark),
-        cuisines: Array.isArray(body.cuisines) ? body.cuisines : [],
+        cuisines: normalizeCuisines(body.cuisines),
         openingTime: normalizedOpeningTime,
         closingTime: normalizedClosingTime,
         openDays: Array.isArray(body.openDays) ? body.openDays : [],

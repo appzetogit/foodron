@@ -22,6 +22,7 @@ import {
     splitReviewableUpdate,
     mergePendingProfileChanges,
 } from '../../shared/pendingProfileChanges.js';
+import { normalizeCuisines } from '../../shared/cuisines.js';
 import { invalidateCache } from '../../../../middleware/cache.js';
 import {
     buildActivePublicOfferFilter,
@@ -317,7 +318,7 @@ const toRestaurantProfile = (doc) => {
         name: doc.restaurantName || '',
         restaurantName: doc.restaurantName || '',
         zoneId: doc.zoneId ? String(doc.zoneId) : '',
-        cuisines: Array.isArray(doc.cuisines) ? doc.cuisines : [],
+        cuisines: normalizeCuisines(doc.cuisines),
         location,
         ownerName: doc.ownerName || '',
         ownerEmail: doc.ownerEmail || '',
@@ -1105,6 +1106,7 @@ export const saveOnboardingStep = async (stepNum, payload, files) => {
                 : (typeof payload.cuisines === 'string'
                     ? payload.cuisines.split(',').map((c) => c.trim()).filter(Boolean)
                     : []);
+            const normalizedCuisines = normalizeCuisines(cuisines);
 
             const openDaysArray = Array.isArray(payload.openDays)
                 ? payload.openDays
@@ -1113,7 +1115,7 @@ export const saveOnboardingStep = async (stepNum, payload, files) => {
                     : []);
 
             Object.assign(restaurant, {
-                cuisines,
+                cuisines: normalizedCuisines,
                 openingTime: normalizedOpeningTime || undefined,
                 closingTime: normalizedClosingTime || undefined,
                 openDays: openDaysArray,
@@ -1377,7 +1379,7 @@ export const registerRestaurant = async (payload, files, authUserId) => {
                 pincode: pincode || '',
                 landmark: landmark || ''
             },
-            cuisines: cuisines || [],
+            cuisines: normalizeCuisines(cuisines),
             openingTime: normalizedOpeningTime || undefined,
             closingTime: normalizedClosingTime || undefined,
             openDays: openDays || [],
@@ -2015,11 +2017,7 @@ export const updateRestaurantProfile = async (restaurantId, body = {}) => {
         if (!Array.isArray(body.cuisines)) {
             throw new ValidationError('Cuisines must be an array of strings');
         }
-        const cuisines = body.cuisines
-            .map((c) => String(c || '').trim())
-            .filter(Boolean)
-            .slice(0, 50);
-        update.cuisines = cuisines;
+        update.cuisines = normalizeCuisines(body.cuisines).slice(0, 50);
     }
 
     if (body.location !== undefined) {

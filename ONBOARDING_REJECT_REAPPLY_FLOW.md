@@ -1,4 +1,4 @@
-# Onboarding Reject → Re-apply Flow (Driver + Restaurant)
+# Onboarding Flow: Driver + Restaurant (Reject → Re-apply, Cuisines, Location Pin, Admin Add Restaurant)
 
 For the Flutter team. Base URL: `/api/v1`. Paths below are relative to it.
 
@@ -102,9 +102,35 @@ For a rejected restaurant these calls only **validate and return the profile —
 `POST /food/restaurant/register` (multipart, registration token).
 For a rejected restaurant: payload is applied on the same record, `status → pending`, `approvalStatus → pending`, `rejectionReason/rejectedAt/rejectedBy` cleared, `isActive=false`. Images not re-sent keep their previous URLs. Success → show "verification pending".
 
+### 2.6 Cuisines (restaurant onboarding Step 2 and admin add-restaurant)
+Allowed values (same list on both sides, **max 3**, at least 1 required):
+`North Indian`, `South Indian`, `Chinese`, `Italian`, `Bakery`, `Cafe`.
+
+- **Pizza and Burgers were removed.** The backend converts any legacy `Pizza`/`Pizzas`/`Burger`/`Burgers` value to `Italian` and de-duplicates, on every write (onboarding step 2, `/register`, restaurant profile update, admin create/update) and on every read of the restaurant profile (`cuisines` in the response).
+- Send `cuisines` in the multipart body as a comma-separated string (`"Italian,Cafe"`) for onboarding/register; as a JSON array for profile-update and admin JSON APIs.
+- Show the selected cuisines on the restaurant side (chips in Step 2, the "How customers will see you" card preview, outlet info) and in admin lists/details.
+- Existing DB records that still hold Pizza/Burger are converted when read. To clean stored data once, run in mongosh:
+  `db.food_restaurants.updateMany({cuisines:{$in:["Pizza","Pizzas","Burger","Burgers"]}},[{$set:{cuisines:{$setUnion:[{$map:{input:"$cuisines",as:"c",in:{$cond:[{$in:["$$c",["Pizza","Pizzas","Burger","Burgers"]]},"Italian","$$c"]}}},[]]}}}])`
+  (check the collection name in your DB first.)
+
+### 2.7 Location pin on map (restaurant owner AND admin use the same flow)
+1. Pick **zone** first (`GET /food/zones/public` → each zone has `coordinates` polygon). Changing the zone clears the pinned location.
+2. Optional **service area** (`GET /food/zones/{zoneId}/service-areas/public`). Changing it also clears the pinned location. The pin only has to be inside the **zone**; service area is just a tag.
+3. Search an address (Google Places) or tap the map or drag the marker. The pin must be **inside the zone polygon**; outside → show "Selected location is outside the selected service zone" and clear lat/lng.
+4. On a valid pin, reverse-geocode and fill `formattedAddress, addressLine1, area, city, state, pincode, latitude, longitude`. `latitude`/`longitude` are mandatory; the form must not continue without them. Area and city are mandatory too.
+5. Send `zoneId`, `serviceAreaId`, `latitude`, `longitude`, `formattedAddress`, `addressLine1/2`, `area`, `city`, `state`, `pincode`, `landmark`.
+
 ---
 
-## 3. Status summary (both roles)
+## 3. Admin: add restaurant
+Admin creates a restaurant with the same 3-step form as the owner. As of this change **step 1 uses the same zone → service area → map pin component as owner onboarding** (previously admin only had a text search with no map/marker).
+
+Validation before "Continue" on step 1: name, pure-veg choice, owner name/email/phone (10 digits), primary contact (10 digits), zone, **map pin (lat/lng)**, area, city; pin must lie inside the selected zone. Step 2: menu image(s), profile image, **1–3 cuisines**, delivery time, opening/closing time (closing after opening), open days. Step 3: PAN, FSSAI, bank details (+ GST if registered).
+
+
+---
+
+## 4. Status summary (both roles)
 
 | Status | Login result | App screen |
 |---|---|---|
@@ -114,6 +140,6 @@ For a rejected restaurant: payload is applied on the same record, `status → pe
 | rejected | `isRejected: true` + reason | Rejected screen → re-apply |
 | approved | tokens | Home |
 
-## 4. Known limits
+## 5. Known limits
 - Driver re-apply (`/food/delivery/register`) is a public endpoint keyed by phone (no JWT); restaurant uses the OTP-bound registration token. Consider the same for drivers later.
 - Restaurant has no submission history (single record); driver keeps one submission per attempt.

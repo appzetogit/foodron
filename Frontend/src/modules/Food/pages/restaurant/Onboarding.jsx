@@ -5,6 +5,7 @@ import { Button } from "@food/components/ui/button"
 import { Label } from "@food/components/ui/label"
 import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, X, CheckCircle2, Store, MapPin, FileText, Truck } from "lucide-react"
 import RestaurantOnboardingShell from "@food/components/restaurant/RestaurantOnboardingShell"
+import { CUISINE_OPTIONS, MAX_CUISINES } from "@food/constants/cuisines"
 import OnboardingLocationSection from "@food/components/restaurant/OnboardingLocationSection"
 import {
   ONBOARDING_SECTION,
@@ -2153,6 +2154,36 @@ export default function RestaurantOnboarding() {
           />
           <FieldErrorMsg message={fieldErrors.profileImage} />
         </div>
+      </section>
+
+      <section className={`${ONBOARDING_SECTION} space-y-3`}>
+        <Label className={ONBOARDING_LABEL}>Cuisines* (up to {MAX_CUISINES})</Label>
+        <div className={`flex flex-wrap gap-2 ${fieldErrors.cuisines ? "rounded-xl p-1 ring-2 ring-red-200" : ""}`}>
+          {CUISINE_OPTIONS.map((cuisine) => {
+            const active = (step2.cuisines || []).includes(cuisine)
+            return (
+              <button
+                key={cuisine}
+                type="button"
+                onClick={() => {
+                  clearFieldError("cuisines")
+                  setStep2((prev) => {
+                    const list = prev.cuisines || []
+                    if (list.includes(cuisine)) return { ...prev, cuisines: list.filter((c) => c !== cuisine) }
+                    if (list.length >= MAX_CUISINES) return prev
+                    return { ...prev, cuisines: [...list, cuisine] }
+                  })
+                }}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  active ? ONBOARDING_CHIP_ACTIVE : ONBOARDING_CHIP_INACTIVE
+                }`}
+              >
+                {cuisine}
+              </button>
+            )
+          })}
+        </div>
+        <FieldErrorMsg message={fieldErrors.cuisines} />
       </section>
 
       <section className={`${ONBOARDING_SECTION} space-y-5`}>
