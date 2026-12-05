@@ -5428,6 +5428,16 @@ export async function rejectOrderDelivery(orderId, deliveryPartnerId, body = {})
         offer.action = 'rejected';
         offer.respondedAt = new Date();
         offer.reason = reason;
+    } else {
+        // Assigned to this partner without a live "offered" entry (e.g. offer already marked timeout or
+        // manual assignment) — still record the decline so it shows in admin decline stats.
+        order.dispatch.offeredTo.push({
+            partnerId: deliveryPartnerId,
+            at: new Date(),
+            action: 'rejected',
+            respondedAt: new Date(),
+            reason,
+        });
     }
 
     if (isCurrentlyAssignedToMe) {

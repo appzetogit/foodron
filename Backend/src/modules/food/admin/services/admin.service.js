@@ -7969,7 +7969,7 @@ export async function getDeliveryPartnerDeclineStats(query = {}) {
         { $match: { 'dispatch.offeredTo.action': 'rejected' } },
         { $unwind: '$dispatch.offeredTo' },
         { $match: { 'dispatch.offeredTo.action': 'rejected' } },
-        { $replaceWith: '$dispatch.offeredTo' },
+        { $replaceRoot: { newRoot: '$dispatch.offeredTo' } },
         { $match: offerMatch },
         {
             $group: {
