@@ -100,7 +100,8 @@ const BannerSection = memo(({
                     <OptimizedImage
                       src={image}
                       alt={`Hero Banner ${index + 1}`}
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full object-contain"
+                      objectFit="contain"
                       priority={index === currentBannerIndex}
                       backendOrigin={backendOrigin}
                       draggable={false}
