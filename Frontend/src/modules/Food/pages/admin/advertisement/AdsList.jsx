@@ -311,7 +311,7 @@ export default function AdsList() {
 
       {/* Table */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-hidden">
+        <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -364,7 +364,18 @@ export default function AdsList() {
                     {visibleColumns.restaurantInfo && (
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                          {ad.restaurantImage ? (
+                            <img
+                              src={ad.restaurantImage}
+                              alt={ad.restaurantName}
+                              className="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-slate-200"
+                              onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex' }}
+                            />
+                          ) : null}
+                          <div
+                            className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0"
+                            style={ad.restaurantImage ? { display: 'none' } : undefined}
+                          >
                             <Building2 className="w-5 h-5 text-red-600" />
                           </div>
                           <div className="flex flex-col">

@@ -738,33 +738,61 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                   order.restaurantCommissionPercentage ||
                   0
                 );
-                const totalAmt = Number(order.totalAmount || order.total || 0);
-                const netPayable = Math.max(0, totalAmt - commission);
-                if (commission <= 0 && commissionPct <= 0) return null;
+                const platformFeeAmt = Number(order.platformFee ?? order.pricing?.platformFee ?? 0);
+                const restaurantDeliveryFee = Number(order.pricing?.restaurantDeliveryFee ?? 0);
+                const restaurantDiscountShare = Number(order.menuRestaurantShare || 0) +
+                  Number(order.couponDiscount || 0);
+                const subtotal = Number(order.subtotal ?? order.totalItemAmount ?? 0);
+                const packagingFeeAmt = Number(order.packagingFee ?? 0);
+                const gross = subtotal + packagingFeeAmt;
+                if (commission <= 0 && commissionPct <= 0 && platformFeeAmt <= 0 && restaurantDeliveryFee <= 0) return null;
+                const netPayable = Math.max(
+                  0,
+                  gross - commission - platformFeeAmt - restaurantDeliveryFee - restaurantDiscountShare
+                );
                 return (
-                  <>
-                    <div className="pt-2 mt-2 border-t border-dashed border-slate-200 space-y-2">
-                      <div className="flex justify-between text-sm items-center">
-                        <span className="text-slate-600 flex items-center gap-1">
-                          Commission
-                          {commissionPct > 0 && (
-                            <span className="text-[10px] text-slate-400 font-normal">
-                              ({commissionPct.toFixed(1)}%)
-                            </span>
-                          )}
-                        </span>
-                        <span className="font-medium text-amber-600">-₹{commission.toFixed(2)}</span>
-                      </div>
-                      <div className="pt-2 border-t border-slate-200 bg-slate-50 -mx-2 px-2 py-2 rounded-md">
-                        <div className="flex justify-between items-center">
-                          <span className="text-sm font-semibold text-slate-700">Net Payable (After Commission)</span>
-                          <span className="text-lg font-bold text-blue-700">
-                            ₹{netPayable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <div className="pt-2 mt-2 border-t border-dashed border-slate-200 space-y-2">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                      Deductions from Restaurant's Payout
+                    </p>
+                    <div className="flex justify-between text-sm items-center">
+                      <span className="text-slate-600 flex items-center gap-1">
+                        Admin Commission
+                        {commissionPct > 0 && (
+                          <span className="text-[10px] text-slate-400 font-normal">
+                            ({commissionPct.toFixed(1)}% of subtotal)
                           </span>
-                        </div>
+                        )}
+                      </span>
+                      <span className="font-medium text-amber-600">-₹{commission.toFixed(2)}</span>
+                    </div>
+                    {platformFeeAmt > 0 && (
+                      <div className="flex justify-between text-sm items-center">
+                        <span className="text-slate-600">Platform Fee <span className="text-[10px] text-slate-400 font-normal">(kept by admin)</span></span>
+                        <span className="font-medium text-amber-600">-₹{platformFeeAmt.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {restaurantDeliveryFee > 0 && (
+                      <div className="flex justify-between text-sm items-center">
+                        <span className="text-slate-600">Delivery Fee <span className="text-[10px] text-slate-400 font-normal">(sponsored by restaurant, paid to delivery partner)</span></span>
+                        <span className="font-medium text-amber-600">-₹{restaurantDeliveryFee.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {restaurantDiscountShare > 0 && (
+                      <div className="flex justify-between text-sm items-center">
+                        <span className="text-slate-600">Discounts <span className="text-[10px] text-slate-400 font-normal">(borne by restaurant)</span></span>
+                        <span className="font-medium text-amber-600">-₹{restaurantDiscountShare.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="pt-2 border-t border-slate-200 bg-blue-50 -mx-2 px-2 py-2 rounded-md">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm font-semibold text-slate-700">Net Payable to Restaurant</span>
+                        <span className="text-lg font-bold text-blue-700">
+                          ₹{netPayable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
                       </div>
                     </div>
-                  </>
+                  </div>
                 );
               })()}
             </div>

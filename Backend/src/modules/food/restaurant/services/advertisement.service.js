@@ -141,11 +141,12 @@ async function loadBillingContext(ads) {
     const restaurantIds = [...new Set(ads.map((a) => String(a.restaurantId)))];
     const restaurants = restaurantIds.length
         ? await FoodRestaurant.find({ _id: { $in: restaurantIds } })
-              .select('adCommissionPercentage')
+              .select('adCommissionPercentage profileImage')
               .lean()
         : [];
     const pctMap = new Map(restaurants.map((r) => [String(r._id), Number(r.adCommissionPercentage) || 0]));
-    return { totalsMap, pctMap };
+    const imageMap = new Map(restaurants.map((r) => [String(r._id), r.profileImage || '']));
+    return { totalsMap, pctMap, imageMap };
 }
 
 function billingFor(obj, ctx) {
@@ -176,7 +177,7 @@ function toRestaurantView(ad, billing = null) {
     };
 }
 
-function toAdminListView(ad, index = 0, billing = null) {
+function toAdminListView(ad, index = 0, billing = null, restaurantImage = '') {
     const obj = ad?.toObject ? ad.toObject() : { ...ad };
     return {
         ...(billing || buildBillingView(obj, null, 0)),
@@ -187,6 +188,7 @@ function toAdminListView(ad, index = 0, billing = null) {
         adsTitle: obj.title,
         restaurantName: obj.restaurantName,
         restaurantEmail: obj.restaurantEmail || '',
+        restaurantImage: restaurantImage || '',
         adsType: obj.adsType,
         duration: obj.validity || (
             obj.endDate
@@ -445,7 +447,7 @@ export async function listAdminAdvertisements() {
         .sort({ createdAt: -1 })
         .lean();
     const ctx = await loadBillingContext(ads);
-    return ads.map((ad, idx) => toAdminListView(ad, idx, billingFor(ad, ctx)));
+    return ads.map((ad, idx) => toAdminListView(ad, idx, billingFor(ad, ctx), ctx.imageMap.get(String(ad.restaurantId))));
 }
 
 export async function createAdminAdvertisement(body = {}, files = {}) {
