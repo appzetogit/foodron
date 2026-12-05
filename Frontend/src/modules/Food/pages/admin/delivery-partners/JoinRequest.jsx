@@ -1116,6 +1116,31 @@ export default function JoinRequest() {
             )}
           </div>
           <DialogFooter className="px-6 pb-6 border-t border-slate-200">
+            {viewDetails && (activeTab === "pending" || activeTab === "reapplied") &&
+              String(viewDetails.status || "").toLowerCase() === "pending" && (
+              <>
+                <button
+                  onClick={() => {
+                    setIsViewOpen(false)
+                    handleDeny({ _id: viewDetails._id || viewDetails.id, name: viewDetails.name })
+                  }}
+                  disabled={processing}
+                  className="px-4 py-2 text-sm font-medium rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-all disabled:opacity-50"
+                >
+                  Reject
+                </button>
+                <button
+                  onClick={() => {
+                    setIsViewOpen(false)
+                    handleApprove({ _id: viewDetails._id || viewDetails.id, name: viewDetails.name })
+                  }}
+                  disabled={processing}
+                  className="px-4 py-2 text-sm font-medium rounded-lg bg-green-600 text-white hover:bg-green-700 transition-all shadow-md disabled:opacity-50"
+                >
+                  Approve
+                </button>
+              </>
+            )}
             <button
               onClick={() => setIsViewOpen(false)}
               className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all"

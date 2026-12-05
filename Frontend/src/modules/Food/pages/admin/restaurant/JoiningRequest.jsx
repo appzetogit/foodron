@@ -437,9 +437,11 @@ export default function JoiningRequest() {
       refreshAdminAlerts()
 
       toast.success(`Successfully approved ${request.restaurantName}'s join request!`)
+      return true
     } catch (err) {
       debugError("Error approving request:", err)
       toast.error(err.response?.data?.message || "Failed to approve request. Please try again.")
+      return false
     } finally {
       setProcessing(false)
     }
@@ -1707,6 +1709,32 @@ export default function JoiningRequest() {
                 </div>
               )}
             </div>
+
+            {/* Approve / Reject from the view panel (same actions as the list) */}
+            {activeTab === "pending" && canEdit && selectedRequest && (
+              <div className="sticky bottom-0 bg-white border-t border-slate-100 px-6 py-4 flex items-center justify-end gap-3">
+                <button
+                  onClick={() => {
+                    const req = selectedRequest
+                    closeDetailsModal()
+                    handleReject(req)
+                  }}
+                  disabled={processing || loadingDetails}
+                  className="px-5 py-2.5 text-sm font-medium rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  <X className="w-4 h-4" /> Reject
+                </button>
+                <button
+                  onClick={async () => {
+                    if (await handleApprove(selectedRequest)) closeDetailsModal()
+                  }}
+                  disabled={processing || loadingDetails}
+                  className="px-5 py-2.5 text-sm font-medium rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Approve
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
