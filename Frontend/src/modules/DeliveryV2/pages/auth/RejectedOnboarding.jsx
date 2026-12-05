@@ -73,6 +73,8 @@ export default function RejectedOnboarding() {
       address: snap.address || "",
       city: snap.city || "",
       state: snap.state || "",
+      zoneId: snap.zoneId || "",
+      serviceAreaId: snap.serviceAreaId || "",
       drivingLicenseNumber: snap.drivingLicenseNumber || "",
       panNumber: snap.panNumber || "",
       aadharNumber: snap.aadharNumber || "",

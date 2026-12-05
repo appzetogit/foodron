@@ -299,6 +299,7 @@ const finishRegistrationAndGoPending = async (registerResponse, ownerPhone, navi
     setAuthData,
   )
   sessionStorage.removeItem("restaurantReonboard")
+  sessionStorage.removeItem("restaurantReapplyEdit")
   sessionStorage.removeItem("restaurant_registrationToken")
   await clearOnboardingDraft()
   clearOnboardingFormBackup()
@@ -794,11 +795,13 @@ export default function RestaurantOnboarding() {
         )
 
         // Fetch server-side draft for in-progress onboarding (resume after tab close)
-        if (!serverData && !isReonboard && verifiedPhone) {
+        // Rejected re-apply with "Edit previous application": prefill from the rejected record.
+        const reapplyEdit = isReonboard && sessionStorage.getItem("restaurantReapplyEdit") === "true"
+        if (!serverData && (!isReonboard || reapplyEdit) && verifiedPhone) {
           try {
             const draftRes = await restaurantAPI.getOnboardingDraft(verifiedPhone)
             const draftData = draftRes?.data?.data?.restaurant || draftRes?.data?.restaurant
-            if (draftData?.status === "onboarding") {
+            if (draftData?.status === "onboarding" || (reapplyEdit && draftData?.status === "rejected")) {
               serverData = draftData
               onboardingDraftRef.current = draftData
             }

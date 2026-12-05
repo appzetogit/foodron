@@ -391,6 +391,20 @@ export default function SignupStep2() {
     }
   } catch (e) { }
 
+  // Step 1 is mandatory: don't allow Step 2 (e.g. via URL/back) with incomplete details.
+  useEffect(() => {
+    const d = signupDetails
+    const step1Done =
+      d.name?.trim() && d.address?.trim() && d.city?.trim() && d.state?.trim() &&
+      d.zoneId && d.panNumber && d.aadharNumber &&
+      Array.isArray(d.vehicles) && d.vehicles.length > 0
+    if (!step1Done) {
+      toast.error("Please complete the details step first")
+      navigate("/food/delivery/signup/details", { replace: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     const loadVehicles = async () => {

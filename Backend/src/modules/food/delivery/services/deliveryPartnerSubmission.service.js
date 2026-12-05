@@ -223,6 +223,8 @@ export const serializeSubmissionForPrefill = (submission) => {
             address: snap.address || '',
             city: snap.city || '',
             state: snap.state || '',
+            zoneId: snap.zoneId ? String(snap.zoneId) : '',
+            serviceAreaId: snap.serviceAreaId ? String(snap.serviceAreaId) : '',
             vehicleType: snap.vehicleType || '',
             vehicleName: snap.vehicleName || '',
             vehicleNumber: snap.vehicleNumber || '',

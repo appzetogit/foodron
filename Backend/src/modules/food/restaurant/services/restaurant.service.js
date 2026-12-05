@@ -875,8 +875,9 @@ export const getOnboardingDraftByPhone = async (phone) => {
     const { digits: ownerPhoneDigits, last10: ownerPhoneLast10 } = normalizePhone(phone);
     if (!ownerPhoneLast10) return null;
 
+    // 'rejected' lets a rejected restaurant prefill its previous application when re-applying.
     const doc = await FoodRestaurant.findOne({
-        status: 'onboarding',
+        status: { $in: ['onboarding', 'rejected'] },
         $or: buildPhoneConflictConditions(ownerPhoneLast10, ownerPhoneDigits)
     }).lean();
 
@@ -1016,7 +1017,9 @@ export const saveOnboardingStep = async (stepNum, payload, files) => {
             throw new ValidationError('Restaurant registration is pending approval');
         }
         if (existingRestaurant.status === 'rejected') {
-            throw new ValidationError('Please use the re-apply flow for rejected applications');
+            // Re-apply: nothing is persisted per step; the final /register call
+            // carries the whole form and flips rejected -> pending.
+            return toRestaurantProfile(existingRestaurant.toObject());
         }
     }
 
@@ -1435,6 +1438,7 @@ export const registerRestaurant = async (payload, files, authUserId) => {
                 existingRestaurant.approvalStatus = 'pending';
                 existingRestaurant.rejectionReason = null;
                 existingRestaurant.rejectedAt = null;
+                existingRestaurant.rejectedBy = undefined;
                 existingRestaurant.onboardingStep = 5;
                 existingRestaurant.isActive = false;
                 await existingRestaurant.save();
