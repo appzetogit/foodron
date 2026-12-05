@@ -720,8 +720,18 @@ function AllOrders({
 
   useEffect(() => {
     let isMounted = true;
-    let intervalId = null;
+    let timerId = null;
     let countdownIntervalId = null;
+    // Backs off on repeated failures during a real outage instead of retrying
+    // at a fixed 45s for however long the backend stays unreachable.
+    const POLL_MS_BASE = 45000;
+    const POLL_MS_MAX = 120000;
+    let currentDelay = POLL_MS_BASE;
+
+    const scheduleNext = () => {
+      if (!isMounted || socketConnected) return;
+      timerId = setTimeout(fetchOrders, currentDelay);
+    };
 
     const fetchOrders = async () => {
       try {
@@ -738,6 +748,7 @@ function AllOrders({
         } else {
           setOrders([]);
         }
+        currentDelay = POLL_MS_BASE;
       } catch (error) {
         if (!isMounted) return;
 
@@ -750,18 +761,16 @@ function AllOrders({
         }
 
         setOrders([]);
+        currentDelay = Math.min(currentDelay * 2, POLL_MS_MAX);
       } finally {
         if (isMounted) {
           setLoading(false);
         }
       }
+      scheduleNext();
     };
 
     fetchOrders();
-    // Socket-first: REST poll only when restaurant socket is down.
-    if (!socketConnected) {
-      intervalId = setInterval(fetchOrders, 45000);
-    }
     countdownIntervalId = setInterval(() => {
       // Pause ETA tick only while the incoming panel is expanded over the list.
       if (
@@ -776,7 +785,7 @@ function AllOrders({
 
     return () => {
       isMounted = false;
-      if (intervalId) clearInterval(intervalId);
+      if (timerId) clearTimeout(timerId);
       if (countdownIntervalId) clearInterval(countdownIntervalId);
     };
   }, [refreshToken, socketConnected]);
@@ -2324,6 +2333,7 @@ export default function OrdersMain() {
             onSelectOrder={handleSelectOrder}
             refreshToken={ordersRefreshToken}
             searchQuery={searchQuery}
+            socketConnected={isConnected}
           />
         );
       case "completed":
@@ -4171,12 +4181,22 @@ const OutForDeliveryOrders = ({ onSelectOrder, refreshToken = 0, searchQuery = "
 };
 
 // Scheduled Orders List
-function ScheduledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) {
+function ScheduledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "", socketConnected = false }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
+    let timerId = null;
+    // Same socket-first + backoff pattern as the other tabs' pollers.
+    const POLL_MS_BASE = 60000;
+    const POLL_MS_MAX = 120000;
+    let currentDelay = POLL_MS_BASE;
+
+    const scheduleNext = () => {
+      if (!isMounted || socketConnected) return;
+      timerId = setTimeout(fetchOrders, currentDelay);
+    };
 
     const fetchOrders = async () => {
       try {
@@ -4213,24 +4233,25 @@ function ScheduledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
         } else {
           setOrders([]);
         }
+        currentDelay = POLL_MS_BASE;
       } catch (error) {
         if (error.code !== "ERR_NETWORK" && error.response?.status !== 404) {
           debugError("Error fetching scheduled orders:", error);
         }
         setOrders([]);
+        currentDelay = Math.min(currentDelay * 2, POLL_MS_MAX);
       } finally {
         if (isMounted) setLoading(false);
       }
+      scheduleNext();
     };
 
     fetchOrders();
-    // Soft poll only — coalesced with popup fallback via shared cache.
-    const interval = setInterval(fetchOrders, 60000);
     return () => {
       isMounted = false;
-      clearInterval(interval);
+      if (timerId) clearTimeout(timerId);
     };
-  }, [refreshToken]);
+  }, [refreshToken, socketConnected]);
 
   if (loading) {
     return (

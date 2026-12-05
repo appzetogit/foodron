@@ -233,14 +233,29 @@ export const useRestaurantNotifications = (options = {}) => {
   useEffect(() => {
     if (!restaurantId) return;
 
-    const ALERT_POLL_MS_DISCONNECTED = 15000;
+    // Backs off while the socket stays down (outage/restart) so a prolonged
+    // disconnect doesn't hammer the API at a fixed fast rate — each consecutive
+    // disconnected poll doubles the wait, capped at 2 minutes, and resets to the
+    // fast cadence the moment the socket comes back.
+    const ALERT_POLL_MS_BASE = 15000;
+    const ALERT_POLL_MS_MAX = 120000;
     let isCancelled = false;
-    let initialPollDone = false;
+    let currentDelay = ALERT_POLL_MS_BASE;
+    let timerId = null;
+
+    const scheduleNext = (delay) => {
+      if (isCancelled) return;
+      timerId = setTimeout(pollOrders, delay);
+    };
 
     const pollOrders = async () => {
       if (isCancelled) return;
       // Skip REST alert poll while socket is live — sockets + OrdersMain cover new orders.
-      if (socketRef.current?.connected) return;
+      if (socketRef.current?.connected) {
+        currentDelay = ALERT_POLL_MS_BASE;
+        scheduleNext(currentDelay);
+        return;
+      }
 
       try {
         // Same canonical dashboard query as OrdersMain/popup (limit=50) so caches share one Mongo read.
@@ -265,21 +280,23 @@ export const useRestaurantNotifications = (options = {}) => {
           // Trigger alerts for newest confirmed orders (dedupe prevents spam).
           confirmed.slice(0, 5).forEach((o) => handleIncomingOrderAlert(o));
         }
+        // A successful call means the backend is reachable even if the socket
+        // isn't — stay at the fast cadence so new orders are still caught quickly.
+        currentDelay = ALERT_POLL_MS_BASE;
       } catch (error) {
-        // Non-blocking: keep polling.
+        // Backend unreachable (e.g. mid-restart) — ease off instead of retrying
+        // every 15s for the whole outage.
+        currentDelay = Math.min(currentDelay * 2, ALERT_POLL_MS_MAX);
       }
+
+      scheduleNext(currentDelay);
     };
 
-    // Initial poll immediately if not already done.
-    if (!initialPollDone) {
-      initialPollDone = true;
-      pollOrders();
-    }
-    const intervalId = setInterval(pollOrders, ALERT_POLL_MS_DISCONNECTED);
+    pollOrders();
 
     return () => {
       isCancelled = true;
-      clearInterval(intervalId);
+      if (timerId) clearTimeout(timerId);
     };
   }, [restaurantId]);
 
