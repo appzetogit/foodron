@@ -316,6 +316,8 @@ router.put('/pages-social-media/:key', checkPermission('food::pages_social_media
 // Shell helpers used by layout for all authenticated staff
 router.get('/sidebar-badges', adminController.getSidebarBadges);
 router.get('/notifications/fssai-expired', adminController.getExpiredFssaiNotifications);
+router.get('/fssai-settings', checkPermission('food::restaurant_management::restaurants::list', 'view'), adminController.getFssaiSettings);
+router.patch('/fssai-settings', checkPermission('food::restaurant_management::restaurants::list', 'edit'), adminController.updateFssaiSettings);
 
 // ----- Deleted Accounts -----
 router.get('/deleted-accounts', checkPermission('food::system_settings::deleted_accounts', 'view'), adminController.getDeletedAccounts);

@@ -69,6 +69,7 @@ export const adminSidebarMenu = [
           { label: "New Joining Request", path: "/admin/food/restaurants/joining-request", permissionKey: "joining_request" },
           { label: "Restaurant Reviews", path: "/admin/food/restaurants/reviews", permissionKey: "reviews" },
           { label: "Restaurant Complaints", path: "/admin/food/restaurants/complaints", permissionKey: "complaints" },
+          { label: "FSSAI Settings", path: "/admin/food/restaurants/fssai-settings", permissionKey: "list" },
         ],
       },
     ],

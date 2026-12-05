@@ -143,6 +143,23 @@ export const initSubscriptionSchedules = async () => {
     } catch (err) {
         logger.error(`Subscription Schedule Failed: ${err.message}`);
     }
+
+    try {
+        // Reminders, grace-period notifications, and forced-offline sweep for FSSAI expiry.
+        await queue.add(
+            'check_fssai_expiry',
+            { action: 'CHECK_FSSAI_EXPIRY' },
+            {
+                repeat: { pattern: '0 * * * *' }, // Every hour at minute 0
+                jobId: 'hourly_fssai_expiry_check', // Unique ID to prevent duplicates
+                removeOnComplete: true,
+                removeOnFail: true
+            }
+        );
+        logger.info('FSSAI Schedule: Hourly expiry sweep initialized');
+    } catch (err) {
+        logger.error(`FSSAI Schedule Failed: ${err.message}`);
+    }
 };
 
 /**

@@ -8,6 +8,7 @@ import { splitQuickDeliveryCharge } from './quick-eligibility.service.js';
 import { normalizeQuickDeliverySettings } from '../utils/quickDeliveryConstants.js';
 import { resolveRestaurantPhone } from '../../shared/restaurantContact.js';
 import { FoodAdmin } from '../../../../core/admin/admin.model.js';
+import { getFssaiOrderWarning } from '../../restaurant/services/fssaiExpiry.service.js';
 
 /** Broadcast a realtime event to every active admin's socket room (dashboard/orders alerts). */
 export async function broadcastToAdmins(event, payload = {}) {
@@ -637,7 +638,7 @@ export async function enrichRestaurantQuickPricing(pricing = {}, deliveryMode = 
   };
 }
 
-async function buildRestaurantNewOrderSocketPayload(orderDoc) {
+async function buildRestaurantNewOrderSocketPayload(orderDoc, fssaiWarning = null) {
   const o = orderDoc?.toObject ? orderDoc.toObject() : orderDoc || {};
   const mongoId = o._id?.toString?.() || String(o._id || "");
   const addr = o.deliveryAddress || o.address || null;
@@ -722,6 +723,15 @@ async function buildRestaurantNewOrderSocketPayload(orderDoc) {
     estimatedDeliveryTime:
       o.estimatedDeliveryTime || o.etaPromise?.minutes || 30,
     deliveryMode: o.deliveryMode,
+    // Present only while FSSAI is expired but still inside the admin grace window.
+    fssaiWarning: fssaiWarning
+      ? {
+          message: fssaiWarning.message,
+          daysExpired: fssaiWarning.daysExpired,
+          graceDaysRemaining: fssaiWarning.graceDaysRemaining,
+          expiryDate: fssaiWarning.expiryDate,
+        }
+      : undefined,
   };
 }
 
@@ -731,9 +741,10 @@ export async function notifyRestaurantNewOrder(orderDoc) {
     if (String(orderDoc.orderStatus || '').toLowerCase() === 'scheduled') return;
 
     const io = getIO();
+    const fssaiWarning = await getFssaiOrderWarning(orderDoc.restaurantId).catch(() => null);
 
     if (io) {
-      const payload = await buildRestaurantNewOrderSocketPayload(orderDoc);
+      const payload = await buildRestaurantNewOrderSocketPayload(orderDoc, fssaiWarning);
       logger.info(
         `[RestaurantOrders] Emitting new_order to ${rooms.restaurant(orderDoc.restaurantId)} for order ${orderDoc._id?.toString?.() || ''}`,
       );
@@ -762,12 +773,15 @@ export async function notifyRestaurantNewOrder(orderDoc) {
       [{ ownerType: "RESTAURANT", ownerId: orderDoc.restaurantId }],
       {
         title: isFoodQuick ? "New Quick Delivery order" : "New order received",
-        body: isFoodQuick
-          ? `PRIORITY: Quick order #${orderDoc.orderId || orderDoc.order_id || orderDoc._id} — prep ASAP.`
-          : `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
+        body:
+          (isFoodQuick
+            ? `PRIORITY: Quick order #${orderDoc.orderId || orderDoc.order_id || orderDoc._id} — prep ASAP.`
+            : `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`) +
+          (fssaiWarning ? ` ⚠ ${fssaiWarning.message}` : ""),
         data: {
           type: "new_order",
           audience: "restaurant",
+          ...(fssaiWarning ? { fssaiWarning: fssaiWarning.message } : {}),
           orderId: orderDoc._id.toString(),
           orderMongoId: orderDoc._id?.toString?.() || "",
           deliveryMode: String(orderDoc.deliveryMode || "basic"),

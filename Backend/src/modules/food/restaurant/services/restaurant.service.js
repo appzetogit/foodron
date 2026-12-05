@@ -34,6 +34,7 @@ import {
     resolveRestaurantObjectId,
     getCouponCartEligibility,
 } from '../../shared/coupon.util.js';
+import { buildFssaiInfo, getFssaiSettings, isFssaiBlocked, FSSAI_BLOCKED_MESSAGE } from './fssaiExpiry.service.js';
 
 const DUPLICATE_OWNER_PHONE_MESSAGE =
     'This phone number is already registered with another restaurant.';
@@ -1716,10 +1717,13 @@ export const getCurrentRestaurantProfile = async (restaurantId) => {
     // No subscription eligibility check overrides it.
     const isAcceptingOrders = doc.isAcceptingOrders !== false;
 
-    return toRestaurantProfile({
-        ...doc,
-        isAcceptingOrders,
-    });
+    return {
+        ...toRestaurantProfile({
+            ...doc,
+            isAcceptingOrders,
+        }),
+        fssai: buildFssaiInfo(doc.fssaiExpiry, await getFssaiSettings()),
+    };
 };
 
 export const updateRestaurantAcceptingOrders = async (restaurantId, isAcceptingOrders) => {
@@ -1727,12 +1731,17 @@ export const updateRestaurantAcceptingOrders = async (restaurantId, isAcceptingO
         throw new ValidationError('Invalid restaurant id');
     }
 
-    const currentRestaurant = await FoodRestaurant.findById(restaurantId).select('isAcceptingOrders');
+    const currentRestaurant = await FoodRestaurant.findById(restaurantId).select('isAcceptingOrders fssaiExpiry');
     if (!currentRestaurant) {
         throw new ValidationError('Restaurant not found');
     }
 
     const value = Boolean(isAcceptingOrders);
+
+    // FSSAI expired beyond admin grace window: owner cannot self-enable until admin approves renewed FSSAI.
+    if (value && (await isFssaiBlocked(currentRestaurant))) {
+        throw new ValidationError(FSSAI_BLOCKED_MESSAGE);
+    }
 
     // PHASE 3C-2: SUBSCRIPTION TRIGGER (CLOSED -> OPEN ONLY) (Bypassed)
     /* Comment out the related restriction/check logic in the codebase instead of removing it completely.

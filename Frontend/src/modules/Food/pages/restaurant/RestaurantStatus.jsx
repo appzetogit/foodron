@@ -318,7 +318,8 @@ export default function RestaurantStatus() {
       window.dispatchEvent(new CustomEvent('restaurantStatusChanged', { detail: { isOnline: true } }))
     } catch (error) {
       debugError("Error going online:", error)
-      toast.error("Failed to update delivery status")
+      // Backend explains why (e.g. FSSAI expired - waiting for admin approval).
+      toast.error(error?.response?.data?.message || "Failed to update delivery status")
       setDeliveryStatus(false)
       persistRestaurantOnlineStatus(false)
     }

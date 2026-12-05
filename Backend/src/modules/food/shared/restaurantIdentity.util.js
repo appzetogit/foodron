@@ -66,6 +66,7 @@ const IDENTITY_SELECT = [
   'quickDeliveryEnabled',
   'scheduleOrderEnabled',
   'isAcceptingOrders',
+  'fssaiExpiry',
   'kitchenPrepMinutes',
   'profileImage',
 ].join(' ');
@@ -119,6 +120,7 @@ export function toNormalizedFoodRestaurantSource(restaurant) {
     quickDeliveryEnabled: restaurant.quickDeliveryEnabled === true,
     scheduleOrderEnabled: restaurant.scheduleOrderEnabled !== false,
     isAcceptingOrders: restaurant.isAcceptingOrders !== false,
+    fssaiExpiry: restaurant.fssaiExpiry || null,
     /** Quick ETA kitchen prep only — never listing estimatedDeliveryTime*. */
     kitchenPrepMinutes:
       restaurant.kitchenPrepMinutes == null || restaurant.kitchenPrepMinutes === ''

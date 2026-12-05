@@ -202,6 +202,9 @@ const restaurantSchema = new mongoose.Schema(
     fssaiExpiry: {
       type: Date,
     },
+    /** Set by the FSSAI compliance job when expiry is past the admin grace window (forced offline). */
+    fssaiBlocked: { type: Boolean, default: false },
+    fssaiBlockedAt: { type: Date },
     accountNumber: {
       type: String,
     },

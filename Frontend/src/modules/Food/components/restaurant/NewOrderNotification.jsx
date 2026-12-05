@@ -42,6 +42,11 @@ export default function NewOrderNotification({ order, onClose, onViewOrder }) {
         className="fixed top-4 left-4 right-4 z-50 max-w-md mx-auto"
       >
         <div className="bg-white rounded-2xl shadow-2xl border-2 border-green-500 overflow-hidden">
+          {order.fssaiWarning?.message && (
+            <div className="bg-amber-100 text-amber-900 text-xs font-semibold px-4 py-2">
+              ⚠ {order.fssaiWarning.message}
+            </div>
+          )}
           {/* Header with bell icon */}
           <div className="bg-gradient-to-r from-green-500 to-green-600 px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">

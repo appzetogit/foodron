@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import io from 'socket.io-client';
+import { toast } from 'sonner';
 import { API_BASE_URL } from '@food/api/config';
 import { restaurantAPI } from '@food/api';
 import alertSound from '@food/assets/audio/alert.mp3';
@@ -615,6 +616,11 @@ export const useRestaurantNotifications = (options = {}) => {
       debugLog('?? New order received:', orderData);
 
       setNewOrder(orderData);
+
+      // FSSAI expired but still inside admin grace window: remind on every order.
+      if (orderData?.fssaiWarning?.message) {
+        toast.warning(orderData.fssaiWarning.message, { duration: 12000 });
+      }
 
       handleIncomingOrderAlert(orderData);
     });

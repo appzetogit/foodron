@@ -100,6 +100,7 @@ import { roadDistanceKm, PAYMENT_QUEUE_ACTIONS, enqueueOrderEvent, notifyRestaur
 import { scorePointsByRoadDistance } from '../../../../services/roadDistance.service.js';
 import { assertDeliveryPartnerCodHeadroom } from '../../delivery/services/deliveryFinance.service.js';
 import { getDeliveryCashLimitSettings } from '../../admin/services/admin.service.js';
+import { isFssaiBlocked } from '../../restaurant/services/fssaiExpiry.service.js';
 
 export {
   tryAutoAssign,
@@ -1178,7 +1179,7 @@ async function fetchPickupSourcesByType(items = []) {
     foodSourceIds.length && restaurantQueryParts.length
       ? await FoodRestaurant.find({ $or: restaurantQueryParts })
           .select(
-            "restaurantId restaurantName location addressLine1 area city state zoneId status commissionPercentage quickDeliveryEnabled scheduleOrderEnabled isAcceptingOrders kitchenPrepMinutes profileImage",
+            "restaurantId restaurantName location addressLine1 area city state zoneId status commissionPercentage quickDeliveryEnabled scheduleOrderEnabled isAcceptingOrders fssaiExpiry kitchenPrepMinutes profileImage",
           )
           .lean()
       : [];
@@ -2866,6 +2867,9 @@ export async function createOrder(userId, dto) {
     if (!primaryRestaurant) throw new ValidationError("Restaurant not found");
     if (primaryRestaurant.status !== "approved")
       throw new ValidationError("Restaurant not accepting orders");
+    // FSSAI expired beyond the admin grace window -> restaurant cannot take orders.
+    if (await isFssaiBlocked(primaryRestaurant))
+      throw new ValidationError("Restaurant is currently not accepting orders");
 
     // PHASE 3D: SUBSCRIPTION GUARD (READ-ONLY VALIDATION) (Bypassed)
     /* Comment out the related restriction/check logic in the codebase instead of removing it completely.

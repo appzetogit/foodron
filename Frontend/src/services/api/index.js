@@ -1041,6 +1041,10 @@ export const adminAPI = {
     apiClient.patch(`/food/admin/delivery/withdrawals/${String(id)}`, body, {
       contextModule: "admin",
     }),
+  getFssaiSettings: () =>
+    apiClient.get("/food/admin/fssai-settings", { contextModule: "admin" }),
+  updateFssaiSettings: (data) =>
+    apiClient.patch("/food/admin/fssai-settings", data, { contextModule: "admin" }),
   getDepositPaymentSettings: () =>
     apiClient.get("/food/admin/deposit-payment-settings", {
       contextModule: "admin",

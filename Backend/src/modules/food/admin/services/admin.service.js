@@ -4203,6 +4203,10 @@ export async function updateRestaurantById(id, body = {}) {
     }
 
     await doc.save();
+    if (body.fssaiExpiry !== undefined) {
+        const { releaseRenewedRestaurants } = await import('../../restaurant/services/fssaiExpiry.service.js');
+        await releaseRenewedRestaurants(null, doc._id).catch(() => {});
+    }
     return FoodRestaurant.findById(id).select('-__v').populate('zoneId', 'name zoneName serviceLocation isActive').lean();
 }
 
@@ -5803,6 +5807,13 @@ export async function approveRestaurant(id, performer = null) {
             new: true,
             runValidators: false,
         }).lean();
+        // If the approved change renewed an FSSAI-blocked restaurant, bring it back online now.
+        try {
+            const { releaseRenewedRestaurants } = await import('../../restaurant/services/fssaiExpiry.service.js');
+            await releaseRenewedRestaurants(null, id);
+        } catch (e) {
+            console.error('Failed to release FSSAI block after approval:', e);
+        }
         try {
             const { notifyOwnersWithInbox } = await import('../../../../core/notifications/ownerInboxNotify.js');
             await notifyOwnersWithInbox(
@@ -9671,3 +9682,17 @@ export async function updateDepositPaymentSettings(body = {}) {
 }
 
 
+
+
+export async function getFssaiSettingsAdmin() {
+    const { getFssaiSettings } = await import('../../restaurant/services/fssaiExpiry.service.js');
+    return getFssaiSettings();
+}
+
+export async function updateFssaiSettingsAdmin(body = {}) {
+    const { updateFssaiSettings, syncExpiredFssaiNotifications } = await import('../../restaurant/services/fssaiExpiry.service.js');
+    const data = await updateFssaiSettings(body);
+    // Apply new policy right away instead of waiting for the hourly job.
+    syncExpiredFssaiNotifications().catch(() => {});
+    return data;
+}

@@ -2073,3 +2073,21 @@ export async function getRestaurantsInZone(req, res, next) {
 
 
 
+
+export async function getFssaiSettings(req, res, next) {
+    try {
+        const data = await adminService.getFssaiSettingsAdmin();
+        res.status(200).json({ success: true, message: 'FSSAI settings fetched successfully', data });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function updateFssaiSettings(req, res, next) {
+    try {
+        const data = await adminService.updateFssaiSettingsAdmin(req.body || {});
+        res.status(200).json({ success: true, message: 'FSSAI settings updated successfully', data });
+    } catch (error) {
+        next(error);
+    }
+}
