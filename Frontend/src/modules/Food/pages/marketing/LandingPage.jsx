@@ -69,6 +69,31 @@ const FALLBACK = {
 
 const STEP_ICONS = [Search, ShoppingBag, MapPin, PartyPopper]
 
+const mergeSection = (fallback, incoming) => {
+  if (!incoming || typeof incoming !== "object") return fallback
+  const merged = { ...fallback }
+  for (const key of Object.keys(fallback)) {
+    const value = incoming[key]
+    if (value !== undefined && value !== null && value !== "") merged[key] = value
+  }
+  return merged
+}
+
+const mergeLandingContent = (fallback, data) => {
+  if (!data) return fallback
+  const merged = { ...fallback, ...data }
+  for (const key of ["heroHeadline", "heroSubheadline", "heroCtaText"]) {
+    if (data[key] === undefined || data[key] === null || data[key] === "") merged[key] = fallback[key]
+  }
+  merged.userSection = mergeSection(fallback.userSection, data.userSection)
+  merged.restaurantSection = mergeSection(fallback.restaurantSection, data.restaurantSection)
+  merged.driverSection = mergeSection(fallback.driverSection, data.driverSection)
+  for (const key of ["statsHighlights", "howItWorksSteps", "testimonials", "faqs"]) {
+    merged[key] = Array.isArray(data[key]) ? data[key] : fallback[key]
+  }
+  return merged
+}
+
 const fadeUp = {
   hidden: { opacity: 0, y: 28 },
   visible: { opacity: 1, y: 0 },
@@ -114,7 +139,7 @@ const CountUp = ({ value }) => {
 }
 
 const FaqItem = ({ faq, isOpen, onToggle }) => (
-  <div className="rounded-xl border border-slate-200 bg-white">
+  <div className={`rounded-xl border bg-white transition-colors duration-200 ${isOpen ? "border-rose-200 shadow-sm" : "border-slate-200 hover:border-rose-100 hover:bg-rose-50/30"}`}>
     <button
       type="button"
       onClick={onToggle}
@@ -162,7 +187,7 @@ export default function LandingPage() {
       .then((res) => {
         if (!active) return
         const data = res?.data?.data
-        if (data) setContent({ ...FALLBACK, ...data })
+        if (data) setContent(mergeLandingContent(FALLBACK, data))
       })
       .catch(() => {})
     return () => {
@@ -385,22 +410,31 @@ export default function LandingPage() {
       </header>
 
       {/* Trust strip */}
-      <Section className="border-y border-slate-100 bg-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-6 py-10 sm:grid-cols-3">
+      <Section className="border-y border-slate-100 bg-gradient-to-b from-white to-slate-50/60 px-6 py-16">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 sm:grid-cols-3">
           {[
-            { icon: Clock, label: "Fast Delivery", desc: "Orders delivered in minutes, not hours." },
-            { icon: ShieldCheck, label: "Secure Payments", desc: "Your payments are always protected." },
-            { icon: Sparkles, label: "Top Restaurants", desc: "Curated selection of the best places to eat." },
-          ].map((item) => (
-            <div key={item.label} className="flex items-start gap-3">
-              <div className="rounded-xl bg-rose-50 p-2.5 text-rose-600">
-                <item.icon className="size-5" />
-              </div>
-              <div>
+            { icon: Clock, label: "Fast Delivery", desc: "Orders delivered in minutes, not hours.", accent: "from-rose-500 to-orange-400" },
+            { icon: ShieldCheck, label: "Secure Payments", desc: "Your payments are always protected.", accent: "from-emerald-500 to-teal-400" },
+            { icon: Sparkles, label: "Top Restaurants", desc: "Curated selection of the best places to eat.", accent: "from-sky-500 to-indigo-400" },
+          ].map((item, idx) => (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.5, ease: "easeOut", delay: idx * 0.1 }}
+              whileHover={{ y: -6 }}
+            >
+              <Card className="group h-full border-slate-200 p-5 transition-shadow duration-300 hover:shadow-xl hover:shadow-slate-200/70">
+                <div
+                  className={`mb-4 flex size-11 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} text-white shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6`}
+                >
+                  <item.icon className="size-5" />
+                </div>
                 <p className="font-semibold text-slate-900">{item.label}</p>
-                <p className="text-sm text-slate-500">{item.desc}</p>
-              </div>
-            </div>
+                <p className="mt-1 text-sm text-slate-500">{item.desc}</p>
+              </Card>
+            </motion.div>
           ))}
         </div>
       </Section>
@@ -425,11 +459,14 @@ export default function LandingPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.4 }}
                   transition={{ duration: 0.5, ease: "easeOut", delay: idx * 0.12 }}
-                  className="relative flex flex-col items-center text-center"
+                  className="group relative flex flex-col items-center text-center"
                 >
-                  <div className="relative z-10 mb-4 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg">
+                  <motion.div
+                    whileHover={{ scale: 1.12, rotate: 6 }}
+                    className="relative z-10 mb-4 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg transition-shadow duration-300 group-hover:shadow-rose-300"
+                  >
                     <Icon className="size-7" />
-                  </div>
+                  </motion.div>
                   <span className="mb-1 text-xs font-semibold text-rose-500">STEP {idx + 1}</span>
                   <h3 className="text-lg font-semibold text-slate-900">{step.title}</h3>
                   <p className="mt-1.5 text-sm text-slate-600">{step.description}</p>
@@ -460,18 +497,28 @@ export default function LandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.5, ease: "easeOut", delay: idx * 0.1 }}
-                whileHover={{ y: -6 }}
+                whileHover={{ y: -10, scale: 1.03, rotate: idx % 2 === 0 ? -0.6 : 0.6 }}
+                className="relative"
               >
+                <div
+                  className={`pointer-events-none absolute -inset-0.5 rounded-2xl bg-gradient-to-br ${card.accent} opacity-0 blur transition-opacity duration-300 group-hover:opacity-60`}
+                />
                 <Card
-                  className="group h-full cursor-pointer overflow-hidden border-slate-200 p-0 shadow-sm transition-shadow hover:shadow-2xl hover:shadow-rose-100"
+                  className="group relative h-full cursor-pointer overflow-hidden border-slate-200 p-0 shadow-sm transition-shadow duration-300 hover:shadow-2xl hover:shadow-rose-200/60"
                   onClick={card.onClick}
                 >
                   <div className={`relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br ${card.accent}`}>
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,0.25),transparent_60%)]" />
                     {card.imageUrl ? (
-                      <img src={card.imageUrl} alt={card.title} className="h-full w-full object-cover" />
+                      <img
+                        src={card.imageUrl}
+                        alt={card.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      />
                     ) : (
-                      <card.icon className="size-16 text-white drop-shadow-md transition-transform group-hover:scale-110" />
+                      <motion.div whileHover={{ rotate: [0, -8, 8, 0] }} transition={{ duration: 0.5 }}>
+                        <card.icon className="size-16 text-white drop-shadow-md transition-transform duration-300 group-hover:scale-110" />
+                      </motion.div>
                     )}
                   </div>
                   <div className="p-6">
@@ -501,9 +548,10 @@ export default function LandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.5 }}
                 transition={{ duration: 0.5, delay: idx * 0.08 }}
-                className="text-center"
+                whileHover={{ scale: 1.08 }}
+                className="cursor-default rounded-2xl p-4 text-center transition-colors duration-300 hover:bg-white/5"
               >
-                <p className="text-3xl font-bold md:text-4xl">
+                <p className="text-3xl font-bold drop-shadow-[0_0_18px_rgba(244,63,94,0.35)] md:text-4xl">
                   <CountUp value={stat.value} />
                 </p>
                 <p className="mt-1 text-sm text-slate-300">{stat.label}</p>
@@ -529,9 +577,10 @@ export default function LandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.5, delay: idx * 0.1 }}
+                whileHover={{ y: -6 }}
               >
-                <Card className="h-full p-6">
-                  <Quote className="size-6 text-rose-300" />
+                <Card className="group h-full p-6 transition-shadow duration-300 hover:shadow-xl hover:shadow-rose-100">
+                  <Quote className="size-6 text-rose-300 transition-transform duration-300 group-hover:scale-110 group-hover:text-rose-400" />
                   <p className="mt-3 text-sm text-slate-600">{t.quote}</p>
                   <div className="mt-5 flex items-center gap-3">
                     {t.avatarUrl ? (
@@ -622,13 +671,28 @@ export default function LandingPage() {
       )}
 
       {/* Footer CTA */}
-      <Section className="mx-auto max-w-4xl px-6 py-20 text-center">
-        <h2 className="text-2xl font-bold text-slate-900 md:text-3xl">Ready to get started?</h2>
-        <p className="mt-3 text-slate-600">Jump into the app and explore what's near you.</p>
-        <Button size="lg" className="mt-6 gap-2" onClick={() => navigate("/food/user")}>
-          {content.heroCtaText}
-          <ArrowRight className="size-4" />
-        </Button>
+      <Section className="relative mx-auto max-w-5xl overflow-hidden px-6 py-20 text-center">
+        <motion.div
+          animate={{ scale: [1, 1.1, 1], rotate: [0, 8, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-gradient-to-br from-rose-200/40 to-orange-200/30 blur-3xl"
+        />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="rounded-3xl border border-rose-100 bg-white/70 px-8 py-14 shadow-xl backdrop-blur-sm"
+        >
+          <h2 className="text-2xl font-bold text-slate-900 md:text-3xl">Ready to get started?</h2>
+          <p className="mt-3 text-slate-600">Jump into the app and explore what's near you.</p>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }} className="mt-6 inline-block">
+            <Button size="lg" className="gap-2" onClick={() => navigate("/food/user")}>
+              {content.heroCtaText}
+              <ArrowRight className="size-4" />
+            </Button>
+          </motion.div>
+        </motion.div>
       </Section>
 
       {/* Footer bar */}

@@ -44,6 +44,13 @@ const faqSchema = new mongoose.Schema(
     { _id: false }
 );
 
+const DEFAULT_STATS = [
+    { label: 'Happy Customers', value: '50K+' },
+    { label: 'Restaurant Partners', value: '2K+' },
+    { label: 'Cities Covered', value: '25+' },
+    { label: 'Orders Delivered', value: '1M+' }
+];
+
 const DEFAULT_STEPS = [
     { title: 'Browse', description: 'Explore restaurants and dishes near you.' },
     { title: 'Order', description: 'Pick your favorites and check out in seconds.' },
@@ -76,11 +83,32 @@ const marketingLandingPageSchema = new mongoose.Schema(
         heroImageUrl: { type: String, default: '' },
         heroCtaText: { type: String, default: 'Order Now' },
 
-        userSection: { type: ctaSectionSchema, default: () => ({}) },
-        restaurantSection: { type: ctaSectionSchema, default: () => ({}) },
-        driverSection: { type: ctaSectionSchema, default: () => ({}) },
+        userSection: {
+            type: ctaSectionSchema,
+            default: () => ({
+                title: 'Order Great Food',
+                description: 'Browse thousands of restaurants near you and get your favorites delivered fast.',
+                ctaText: 'Start Ordering'
+            })
+        },
+        restaurantSection: {
+            type: ctaSectionSchema,
+            default: () => ({
+                title: 'Grow Your Restaurant',
+                description: 'Partner with us to reach more customers and grow your business online.',
+                ctaText: 'Become a Partner'
+            })
+        },
+        driverSection: {
+            type: ctaSectionSchema,
+            default: () => ({
+                title: 'Earn As A Delivery Partner',
+                description: 'Deliver on your own schedule and earn with every order you complete.',
+                ctaText: 'Start Delivering'
+            })
+        },
 
-        statsHighlights: { type: [statHighlightSchema], default: [] },
+        statsHighlights: { type: [statHighlightSchema], default: () => DEFAULT_STATS },
         howItWorksSteps: { type: [stepSchema], default: () => DEFAULT_STEPS },
         testimonials: { type: [testimonialSchema], default: [] },
         faqs: { type: [faqSchema], default: () => DEFAULT_FAQS },
