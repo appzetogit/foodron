@@ -29,6 +29,7 @@ const ALLOWED_FIELDS = [
     'heroSubheadline',
     'heroImageUrl',
     'heroCtaText',
+    'whyChooseImageUrl',
     'userSection',
     'restaurantSection',
     'driverSection',
@@ -57,7 +58,8 @@ export const updateAdminMarketingLandingController = async (req, res, next) => {
     }
 };
 
-const IMAGE_SLOTS = new Set(['heroImageUrl', 'userSection', 'restaurantSection', 'driverSection']);
+const FLAT_IMAGE_SLOTS = new Set(['heroImageUrl', 'whyChooseImageUrl']);
+const IMAGE_SLOTS = new Set([...FLAT_IMAGE_SLOTS, 'userSection', 'restaurantSection', 'driverSection']);
 
 export const uploadMarketingLandingImageController = async (req, res, next) => {
     try {
@@ -72,8 +74,8 @@ export const uploadMarketingLandingImageController = async (req, res, next) => {
         const uploadResult = await uploadImageBufferDetailed(req.file.buffer, 'food/marketing-landing');
 
         const current = await getMarketingLandingPage();
-        const payload = slot === 'heroImageUrl'
-            ? { heroImageUrl: uploadResult.secure_url }
+        const payload = FLAT_IMAGE_SLOTS.has(slot)
+            ? { [slot]: uploadResult.secure_url }
             : { [slot]: { ...current[slot], imageUrl: uploadResult.secure_url } };
 
         const data = await updateMarketingLandingPage(payload);

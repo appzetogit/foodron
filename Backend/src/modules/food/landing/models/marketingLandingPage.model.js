@@ -82,6 +82,7 @@ const marketingLandingPageSchema = new mongoose.Schema(
         },
         heroImageUrl: { type: String, default: '' },
         heroCtaText: { type: String, default: 'Order Now' },
+        whyChooseImageUrl: { type: String, default: '' },
 
         userSection: {
             type: ctaSectionSchema,

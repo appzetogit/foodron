@@ -12,6 +12,7 @@ const EMPTY = {
   heroSubheadline: "",
   heroImageUrl: "",
   heroCtaText: "",
+  whyChooseImageUrl: "",
   userSection: { title: "", description: "", imageUrl: "", ctaText: "" },
   restaurantSection: { title: "", description: "", imageUrl: "", ctaText: "" },
   driverSection: { title: "", description: "", imageUrl: "", ctaText: "" },
@@ -226,6 +227,26 @@ export default function LandingPageBuilder() {
               </label>
             </div>
           </div>
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <h3 className="mb-4 font-semibold text-slate-900">"Why Choose Us" Image</h3>
+        <p className="mb-3 text-sm text-slate-500">Shown next to the delivery-experience section (e.g. a delivery rider photo).</p>
+        <div className="flex items-center gap-3">
+          {content.whyChooseImageUrl && (
+            <img src={content.whyChooseImageUrl} alt="" className="h-14 w-14 rounded-lg object-cover" />
+          )}
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm">
+            {uploading === "whyChooseImageUrl" ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+            Upload
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => e.target.files?.[0] && handleUploadImage("whyChooseImageUrl", e.target.files[0])}
+            />
+          </label>
         </div>
       </Card>
 
