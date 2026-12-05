@@ -127,7 +127,6 @@ Admin creates a restaurant with the same 3-step form as the owner. As of this ch
 
 Validation before "Continue" on step 1: name, pure-veg choice, owner name/email/phone (10 digits), primary contact (10 digits), zone, **map pin (lat/lng)**, area, city; pin must lie inside the selected zone. Step 2: menu image(s), profile image, **1–3 cuisines**, delivery time, opening/closing time (closing after opening), open days. Step 3: PAN, FSSAI, bank details (+ GST if registered).
 
-
 ---
 
 ## 4. Status summary (both roles)
