@@ -320,7 +320,7 @@ const buildCustomerReceiptPdfDocument = async (order, settings = {}) => {
   estimatedHeight += 8
   estimatedHeight += 6
   estimatedHeight += itemRows.length * 8
-  estimatedHeight += summaryRows.length * 4.5 + 14
+  estimatedHeight += summaryRows.length * 4.5 + 18
   estimatedHeight += platformPhone ? 8 : 0
   estimatedHeight += 16
 
@@ -406,6 +406,11 @@ const buildCustomerReceiptPdfDocument = async (order, settings = {}) => {
 
   drawReceiptLine(doc, y, receiptWidth, margin, "dashed")
   y += 4.5
+
+  doc.setFont("courier", "bold")
+  doc.setFontSize(7.5)
+  doc.text("BILL BREAKDOWN", margin, y)
+  y += 4
 
   summaryRows.forEach(([label, value]) => {
     doc.setFont("courier", "normal")
@@ -707,43 +712,49 @@ export const generateOrderInvoice = async (order, options = {}) => {
       "Original payment method"
     const refundDate = formatDateTime(refund.processedAt || refund.requestedAt)
 
-    doc.setFillColor(220, 38, 38)
-    doc.rect(0, 0, pageWidth, 46, "F")
+    const accentColor = [185, 28, 28]
+
     doc.setFillColor(255, 255, 255)
-    doc.setGState(new doc.GState({ opacity: 0.08 }))
-    doc.circle(pageWidth - 24, 12, 18, "F")
-    doc.circle(pageWidth - 6, 36, 22, "F")
-    doc.setGState(new doc.GState({ opacity: 1 }))
+    doc.rect(0, 0, pageWidth, 44, "F")
+    doc.setDrawColor(...accentColor)
+    doc.setLineWidth(0.8)
+    doc.line(14, 44, pageWidth - 14, 44)
 
     if (logoDataUrl) {
       try {
         const logoFormat = logoDataUrl.includes("image/jpeg") ? "JPEG" : "PNG"
-        doc.addImage(logoDataUrl, logoFormat, 14, 8, 24, 24, undefined, "FAST")
+        doc.addImage(logoDataUrl, logoFormat, 14, 8, 22, 22, undefined, "FAST")
       } catch {
         // Ignore logo rendering issues and continue with text-only header.
       }
     }
 
-    doc.setTextColor(255, 255, 255)
-    doc.setFontSize(17)
+    doc.setTextColor(30, 41, 59)
+    doc.setFontSize(16)
     doc.setFont(undefined, "bold")
-    doc.text(companyName, logoDataUrl ? 42 : 14, 17)
-    doc.setFontSize(10)
+    doc.text(companyName, logoDataUrl ? 40 : 14, 16)
+    doc.setFontSize(9.5)
     doc.setFont(undefined, "normal")
-    doc.text("Order Invoice", logoDataUrl ? 42 : 14, 24)
+    doc.setTextColor(...accentColor)
+    doc.text("ORDER INVOICE", logoDataUrl ? 40 : 14, 23)
     doc.setFontSize(8.5)
+    doc.setTextColor(100, 116, 139)
     doc.text(
       isCustomerInvoice
         ? "Customer bill with payment, refund and delivery details"
         : isQuickOrder
           ? "Store summary report with billing and delivery details"
           : "Restaurant summary report with billing and delivery details",
-      logoDataUrl ? 42 : 14,
-      30,
+      logoDataUrl ? 40 : 14,
+      29,
     )
 
     doc.setFontSize(9)
+    doc.setTextColor(30, 41, 59)
+    doc.setFont(undefined, "bold")
     doc.text(`Invoice #: ${orderId}`, pageWidth - 14, 14, { align: "right" })
+    doc.setFont(undefined, "normal")
+    doc.setTextColor(71, 85, 105)
     doc.text(`Date: ${orderDate}`, pageWidth - 14, 20, { align: "right" })
     doc.text(`Status: ${orderStatus}`, pageWidth - 14, 26, { align: "right" })
     doc.text(`Payment: ${paymentStatus}`, pageWidth - 14, 32, { align: "right" })
@@ -754,7 +765,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
     doc.setDrawColor(226, 232, 240)
     doc.setFillColor(248, 250, 252)
 
-    const drawInfoCard = (titleText, x, y, width, rows, accentColor = [220, 38, 38]) => {
+    const drawInfoCard = (titleText, x, y, width, rows, labelAccent = accentColor) => {
       const cardPaddingX = 4
       const titleBarHeight = 8
       const contentStartY = y + 14
@@ -773,11 +784,12 @@ export const generateOrderInvoice = async (order, options = {}) => {
 
       const cardHeight = Math.max(39, measuredHeight - y + 4)
 
-      doc.setFillColor(255, 255, 255)
+      doc.setDrawColor(226, 232, 240)
+      doc.setFillColor(252, 252, 253)
       doc.roundedRect(x, y, width, cardHeight, 3, 3, "FD")
-      doc.setFillColor(...accentColor)
-      doc.roundedRect(x, y, width, titleBarHeight, 3, 3, "F")
-      doc.setTextColor(255, 255, 255)
+      doc.setDrawColor(226, 232, 240)
+      doc.line(x, y + titleBarHeight, x + width, y + titleBarHeight)
+      doc.setTextColor(...labelAccent)
       doc.setFontSize(9)
       doc.setFont(undefined, "bold")
       doc.text(titleText, labelX, y + 5.5)
@@ -806,12 +818,12 @@ export const generateOrderInvoice = async (order, options = {}) => {
       { label: "Name", value: merchantName },
       { label: "Delivery", value: deliveryType },
       { label: "Items", value: `${itemCount} item${itemCount === 1 ? "" : "s"}` },
-    ], [37, 99, 235])
+    ], [30, 64, 175])
     const deliveryCardHeight = drawInfoCard("Delivery Partner", 138, 53, 58, [
       { label: "Name", value: deliveryPartnerName },
       { label: "Phone", value: deliveryPartnerPhone },
       { label: "Payment", value: paymentType },
-    ], [249, 115, 22])
+    ], [180, 83, 9])
 
     const infoCardsBottomY = 53 + Math.max(customerCardHeight, restaurantCardHeight, deliveryCardHeight)
 
@@ -837,7 +849,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
         0: { cellWidth: 45 },
         1: { cellWidth: 45 },
         2: { cellWidth: 50 },
-        3: { cellWidth: 42, halign: "right", textColor: [220, 38, 38] },
+        3: { cellWidth: 42, halign: "right", textColor: accentColor },
       },
       margin: { left: 14, right: 14 },
     })
@@ -858,10 +870,12 @@ export const generateOrderInvoice = async (order, options = {}) => {
       body: tableBody,
       theme: "grid",
       headStyles: {
-        fillColor: [220, 38, 38],
-        textColor: 255,
+        fillColor: [241, 245, 249],
+        textColor: [30, 41, 59],
         fontSize: 9,
         fontStyle: "bold",
+        lineColor: [226, 232, 240],
+        lineWidth: 0.3,
       },
       bodyStyles: {
         fontSize: 9,
@@ -922,6 +936,11 @@ export const generateOrderInvoice = async (order, options = {}) => {
       summaryRows.push(["Order Total", formatMoney(restaurantOrderTotal)])
       summaryRows.push([isQuickOrder ? "Store Earning" : "Restaurant Earning", formatMoney(restaurantEarning)])
     }
+    doc.setFontSize(8.5)
+    doc.setFont(undefined, "bold")
+    doc.setTextColor(100, 116, 139)
+    doc.text("PRICING BREAKDOWN", pageWidth - 92, summaryStartY - 9)
+    doc.setDrawColor(226, 232, 240)
     doc.roundedRect(pageWidth - 92, summaryStartY - 5, 78, 8 + summaryRows.length * 7, 2, 2, "FD")
     autoTable(doc, {
       startY: summaryStartY,
@@ -941,7 +960,19 @@ export const generateOrderInvoice = async (order, options = {}) => {
         if (hookData.row.index === summaryRows.length - 1) {
           hookData.cell.styles.fontStyle = "bold"
           hookData.cell.styles.fontSize = 11
-          hookData.cell.styles.textColor = [220, 38, 38]
+          hookData.cell.styles.textColor = accentColor
+        }
+      },
+      didDrawCell: (hookData) => {
+        if (hookData.row.index === summaryRows.length - 1 && hookData.column.index === 0) {
+          doc.setDrawColor(226, 232, 240)
+          doc.setLineWidth(0.3)
+          doc.line(
+            hookData.cell.x,
+            hookData.cell.y,
+            hookData.cell.x + 78,
+            hookData.cell.y,
+          )
         }
       },
     })

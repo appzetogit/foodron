@@ -117,14 +117,14 @@ export default function OrderInvoice() {
               color: #333;
             }
             .invoice-header {
-              border-bottom: 2px solid #FF0000;
+              border-bottom: 2px solid #e2e8f0;
               padding-bottom: 20px;
               margin-bottom: 30px;
             }
             .invoice-title {
               font-size: 32px;
               font-weight: bold;
-              color: #FF0000;
+              color: #1e293b;
               margin-bottom: 10px;
             }
             .invoice-details {
@@ -147,23 +147,25 @@ export default function OrderInvoice() {
               border-bottom: 1px solid #ddd;
             }
             th {
-              bg-red-100
+              background: #f8fafc;
               font-weight: bold;
             }
             .total-section {
               margin-top: 30px;
-              text-align: right;
             }
             .total-row {
-              padding: 10px 0;
-              font-size: 18px;
+              padding: 6px 0;
+              font-size: 15px;
+              display: flex;
+              justify-content: space-between;
             }
             .grand-total {
-              font-size: 24px;
+              font-size: 20px;
               font-weight: bold;
-              color: #FF0000;
-              border-top: 2px solid #FF0000;
+              border-top: 1px solid #e2e8f0;
               padding-top: 10px;
+              display: flex;
+              justify-content: space-between;
             }
             @media print {
               body { margin: 0; padding: 20px; }
@@ -188,7 +190,7 @@ export default function OrderInvoice() {
   }
 
   return (
-    <AnimatedPage className="min-h-screen bg-gradient-to-b from-yellow-50/30 via-white to-red-50/20 dark:from-[#0a0a0a] dark:via-[#1a1a1a] dark:to-[#0a0a0a] p-3 sm:p-4 md:p-6 lg:p-8">
+    <AnimatedPage className="min-h-screen bg-gray-50 dark:bg-[#0a0a0a] p-3 sm:p-4 md:p-6 lg:p-8">
       <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 md:space-y-8">
         <ScrollReveal>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
@@ -214,7 +216,7 @@ export default function OrderInvoice() {
               </Button>
               <Button
                 onClick={handleDownloadPDF}
-                className="bg-[#FF0000] hover:bg-[#C83C00] flex items-center gap-2 text-xs sm:text-sm h-9 sm:h-10"
+                className="flex items-center gap-2 text-xs sm:text-sm h-9 sm:h-10"
               >
                 <Download className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
                 <span className="hidden sm:inline text-white">Download PDF</span>
@@ -228,21 +230,21 @@ export default function OrderInvoice() {
           <Card ref={invoiceRef} className="dark:bg-[#1a1a1a] dark:border-gray-800">
             <CardContent className="p-4 sm:p-6 md:p-8 lg:p-10">
               {/* Invoice Header */}
-              <div className="invoice-header">
+              <div className="invoice-header border-b-2 border-gray-200 dark:border-gray-800 pb-4">
                 <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                  <FileText className="h-6 w-6 sm:h-8 sm:w-8 text-[#FF0000]" />
-                  <h2 className="invoice-title text-xl sm:text-2xl md:text-3xl text-[#FF0000] font-bold">INVOICE</h2>
+                  <FileText className="h-6 w-6 sm:h-8 sm:w-8 text-gray-700 dark:text-gray-300" />
+                  <h2 className="invoice-title text-xl sm:text-2xl md:text-3xl font-bold">INVOICE</h2>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
                   <div>
                     <p className="text-xs sm:text-sm text-muted-foreground">{companyName}</p>
                     <p className="text-xs sm:text-sm text-muted-foreground">
-                      {order?.orderType === 'quick' || /^QC/i.test(order?.orderId || order?.id) 
-                        ? 'Quick Commerce Platform' 
+                      {order?.orderType === 'quick' || /^QC/i.test(order?.orderId || order?.id)
+                        ? 'Quick Commerce Platform'
                         : 'Food Delivery Platform'}
                     </p>
                   </div>
-                  <Badge className="bg-[#FF0000] text-white text-sm sm:text-base md:text-lg px-3 sm:px-4 py-1.5 sm:py-2 w-fit">
+                  <Badge variant="outline" className="border-gray-300 dark:border-gray-700 text-sm sm:text-base md:text-lg px-3 sm:px-4 py-1.5 sm:py-2 w-fit">
                     {orderStatus.toUpperCase()}
                   </Badge>
                 </div>
@@ -271,10 +273,10 @@ export default function OrderInvoice() {
               {/* Items Table */}
               <div className="invoice-items mt-4 sm:mt-6">
                 <h3 className="font-bold mb-3 sm:mb-4 text-sm sm:text-base">Order Items:</h3>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
                   <table className="w-full text-xs sm:text-sm">
                     <thead>
-                      <tr>
+                      <tr className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
                         <th className="px-2 sm:px-3 py-2 text-left">Item</th>
                         <th className="px-2 sm:px-3 py-2 text-center hidden sm:table-cell">Quantity</th>
                         <th className="px-2 sm:px-3 py-2 text-right hidden md:table-cell">Unit Price</th>
@@ -286,7 +288,7 @@ export default function OrderInvoice() {
                         const unitPrice = toMoney(item.price)
                         const qty = toMoney(item.quantity || 1) || 1
                         return (
-                        <tr key={item.id || item._id || idx} className="border-b">
+                        <tr key={item.id || item._id || idx} className="border-b border-gray-100 dark:border-gray-800 last:border-0 even:bg-gray-50/50 dark:even:bg-gray-900/40">
                           <td className="px-2 sm:px-3 py-2 sm:py-3">
                             <div className="flex items-center gap-2 sm:gap-3">
                               <img
@@ -315,47 +317,52 @@ export default function OrderInvoice() {
                 </div>
               </div>
 
-              {/* Total Section */}
+              {/* Pricing Breakdown */}
               <div className="total-section mt-4 sm:mt-6">
-                <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                  <span>Subtotal:</span>
-                  <span>{formatMoney(invoiceSubtotal)}</span>
-                </div>
-                <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                  <span>Delivery Fee:</span>
-                  <span>{formatMoney(invoiceDeliveryFee)}</span>
-                </div>
-                {invoicePlatformFee > 0 && (
-                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                    <span>Platform Fee:</span>
-                    <span>{formatMoney(invoicePlatformFee)}</span>
+                <h3 className="font-bold mb-3 text-sm sm:text-base">Pricing Breakdown:</h3>
+                <div className="rounded-lg border border-gray-200 dark:border-gray-800 px-3 sm:px-4 py-2 sm:py-3">
+                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span>{formatMoney(invoiceSubtotal)}</span>
                   </div>
-                )}
-                {invoicePackaging > 0 && (
-                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                    <span>Packaging:</span>
-                    <span>{formatMoney(invoicePackaging)}</span>
+                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                    <span className="text-muted-foreground">Delivery Fee</span>
+                    <span>{formatMoney(invoiceDeliveryFee)}</span>
                   </div>
-                )}
-                <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                  <span>Tax:</span>
-                  <span>{formatMoney(invoiceTax)}</span>
-                </div>
-                {invoiceMenuDiscount > 0 && (
-                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                    <span>Menu Discount{discountBreakdown.percentage > 0 ? ` (${discountBreakdown.percentage}% off)` : ""}:</span>
-                    <span>- {formatMoney(invoiceMenuDiscount)}</span>
+                  {invoicePlatformFee > 0 && (
+                    <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                      <span className="text-muted-foreground">Platform Fee</span>
+                      <span>{formatMoney(invoicePlatformFee)}</span>
+                    </div>
+                  )}
+                  {invoicePackaging > 0 && (
+                    <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                      <span className="text-muted-foreground">Packaging</span>
+                      <span>{formatMoney(invoicePackaging)}</span>
+                    </div>
+                  )}
+                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                    <span className="text-muted-foreground">Tax</span>
+                    <span>{formatMoney(invoiceTax)}</span>
                   </div>
-                )}
-                {invoiceCouponDiscount > 0 && (
-                  <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-2">
-                    <span>{invoiceMenuDiscount > 0 ? "Coupon Discount:" : "Discount:"}</span>
-                    <span>- {formatMoney(invoiceCouponDiscount)}</span>
+                  {invoiceMenuDiscount > 0 && (
+                    <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                      <span className="text-muted-foreground">
+                        Menu Discount{discountBreakdown.percentage > 0 ? ` (${discountBreakdown.percentage}% off)` : ""}
+                      </span>
+                      <span>- {formatMoney(invoiceMenuDiscount)}</span>
+                    </div>
+                  )}
+                  {invoiceCouponDiscount > 0 && (
+                    <div className="total-row flex justify-between text-xs sm:text-sm sm:text-base py-1 sm:py-1.5">
+                      <span className="text-muted-foreground">{invoiceMenuDiscount > 0 ? "Coupon Discount" : "Discount"}</span>
+                      <span>- {formatMoney(invoiceCouponDiscount)}</span>
+                    </div>
+                  )}
+                  <div className="grand-total flex justify-between text-base sm:text-lg md:text-xl pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-gray-200 dark:border-gray-800 font-bold">
+                    <span>Total</span>
+                    <span>{formatMoney(invoiceTotal)}</span>
                   </div>
-                )}
-                <div className="grand-total flex justify-between text-base sm:text-lg md:text-xl md:text-2xl pt-2 sm:pt-3 mt-2 sm:mt-3 border-t-2 border-[#FF0000]">
-                  <span>Total:</span>
-                  <span>{formatMoney(invoiceTotal)}</span>
                 </div>
               </div>
 
