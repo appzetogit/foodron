@@ -484,13 +484,15 @@ export const buildOrderInvoicePdf = async (order, options = {}) => {
 
 /**
  * @param {object} order
- * @param {{ audience?: "restaurant" | "customer" }} [options]
- *   "restaurant" prints the payout view (commission, restaurant earning).
- *   "customer" prints what the customer actually paid, plus refund status.
+ * @param {{ audience?: "admin" | "restaurant" | "customer" }} [options]
+ *   "admin" prints the full picture: what the customer paid AND the restaurant payout math.
+ *   "restaurant" prints only the restaurant's own payout view (commission, restaurant earning).
+ *   "customer" prints only what the customer actually paid, plus refund status.
  */
 export const generateOrderInvoice = async (order, options = {}) => {
-  const audience = options.audience === "customer" ? "customer" : "restaurant"
+  const audience = ["admin", "customer"].includes(options.audience) ? options.audience : "restaurant"
   const isCustomerInvoice = audience === "customer"
+  const isAdminInvoice = audience === "admin"
   const settings = getCachedSettings() || {}
 
   if (isCustomerInvoice) {
@@ -673,7 +675,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
       order.total ??
       (computedTotal + (includeFoodQuickDeliveryFee ? quickDeliveryFee : 0))
     )
-    const headlineTotal = isCustomerInvoice ? customerTotal : restaurantOrderTotal
+    const headlineTotal = isCustomerInvoice || isAdminInvoice ? customerTotal : restaurantOrderTotal
 
     const refund = order.payment?.refund || order.refund || {}
     const returnSummary = order.returnSummary || null
@@ -742,9 +744,11 @@ export const generateOrderInvoice = async (order, options = {}) => {
     doc.text(
       isCustomerInvoice
         ? "Customer bill with payment, refund and delivery details"
-        : isQuickOrder
-          ? "Store summary report with billing and delivery details"
-          : "Restaurant summary report with billing and delivery details",
+        : isAdminInvoice
+          ? "Full order summary: customer payment and restaurant payout breakdown"
+          : isQuickOrder
+            ? "Store summary report with billing and delivery details"
+            : "Restaurant summary report with billing and delivery details",
       logoDataUrl ? 40 : 14,
       29,
     )
@@ -833,7 +837,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
         `Order ID: ${orderId}`,
         `Status: ${orderStatus}`,
         `Payment: ${paymentType} / ${paymentStatus}`,
-        `${isCustomerInvoice ? "Amount Paid" : "Grand Total"}: ${formatMoney(headlineTotal)}`,
+        `${isCustomerInvoice || isAdminInvoice ? "Amount Paid" : "Grand Total"}: ${formatMoney(headlineTotal)}`,
       ]],
       theme: "plain",
       styles: {
@@ -908,7 +912,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
     const summaryRows = [
         ["Item Total", formatMoney(subtotal)],
     ]
-    if (isCustomerInvoice) {
+    if (isCustomerInvoice || isAdminInvoice) {
       if (packagingFee > 0) summaryRows.push(["Packaging", formatMoney(packagingFee)])
       summaryRows.push(["Delivery Fee", deliveryFee > 0 ? formatMoney(deliveryFee) : "Free"])
       if (includeFoodQuickDeliveryFee) summaryRows.push(["Quick Delivery", formatMoney(quickDeliveryFee)])
@@ -927,7 +931,14 @@ export const generateOrderInvoice = async (order, options = {}) => {
         if (refundAmount > 0) summaryRows.push(["Return Refund", `- ${formatMoney(refundAmount)}`])
         summaryRows.push(["Net After Return", formatMoney(netAfterReturn)])
       }
-    } else {
+    }
+    const payoutSplitRowIndex = isAdminInvoice ? summaryRows.length : -1
+    if (isAdminInvoice) {
+      if (restaurantCommission > 0) summaryRows.push(["Restaurant Commission", formatMoney(restaurantCommission)])
+      if (platformFee > 0) summaryRows.push(["Platform Fee (to Admin)", formatMoney(platformFee)])
+      summaryRows.push([isQuickOrder ? "Store Earning" : "Restaurant Earning", formatMoney(restaurantEarning)])
+    }
+    if (!isCustomerInvoice && !isAdminInvoice) {
       if (packagingFee > 0) summaryRows.push(["Packaging", formatMoney(packagingFee)])
       if (!isQuickOrder && quickRestaurantShare > 0) {
         summaryRows.push(["Quick Delivery Share", formatMoney(quickRestaurantShare)])
@@ -940,42 +951,59 @@ export const generateOrderInvoice = async (order, options = {}) => {
     doc.setFont(undefined, "bold")
     doc.setTextColor(100, 116, 139)
     doc.text("PRICING BREAKDOWN", pageWidth - 92, summaryStartY - 9)
-    doc.setDrawColor(226, 232, 240)
-    doc.roundedRect(pageWidth - 92, summaryStartY - 5, 78, 8 + summaryRows.length * 7, 2, 2, "FD")
+
+    const summaryBoxX = pageWidth - 92
+    const summaryBoxWidth = 78
     autoTable(doc, {
       startY: summaryStartY,
       body: summaryRows,
       theme: "plain",
       styles: {
-        fontSize: 10,
+        fontSize: 9.5,
         textColor: [30, 41, 59],
-        cellPadding: 1.8,
+        cellPadding: { top: 1.6, bottom: 1.6, left: 0, right: 0 },
       },
       columnStyles: {
-        0: { cellWidth: 34, fontStyle: "bold" },
+        0: { cellWidth: 38, fontStyle: "bold" },
         1: { cellWidth: 40, halign: "right" },
       },
-      margin: { left: pageWidth - 88 },
+      margin: { left: summaryBoxX },
       didParseCell: (hookData) => {
         if (hookData.row.index === summaryRows.length - 1) {
           hookData.cell.styles.fontStyle = "bold"
-          hookData.cell.styles.fontSize = 11
+          hookData.cell.styles.fontSize = 10.5
           hookData.cell.styles.textColor = accentColor
         }
       },
       didDrawCell: (hookData) => {
-        if (hookData.row.index === summaryRows.length - 1 && hookData.column.index === 0) {
+        if (hookData.column.index !== 0) return
+        const isLastRow = hookData.row.index === summaryRows.length - 1
+        const isSplitRow = hookData.row.index === payoutSplitRowIndex
+        if (isLastRow || isSplitRow) {
           doc.setDrawColor(226, 232, 240)
           doc.setLineWidth(0.3)
           doc.line(
             hookData.cell.x,
             hookData.cell.y,
-            hookData.cell.x + 78,
+            hookData.cell.x + summaryBoxWidth,
             hookData.cell.y,
           )
         }
       },
     })
+
+    const summaryTableEndY = doc.lastAutoTable?.finalY || summaryStartY + summaryRows.length * 7
+    doc.setDrawColor(226, 232, 240)
+    doc.setFillColor(255, 255, 255)
+    doc.roundedRect(
+      summaryBoxX - 4,
+      summaryStartY - 5,
+      summaryBoxWidth + 4,
+      summaryTableEndY - summaryStartY + 9,
+      2,
+      2,
+      "D",
+    )
 
     if (isCustomerInvoice) {
       const paymentLines = [`Paid via ${paymentType} - ${paymentStatus}`]

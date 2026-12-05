@@ -83,7 +83,7 @@ export function useGenericTableManagement(data, title, searchFields = []) {
   const handlePrintOrder = async (order) => {
     try {
       const targetOrder = order.originalOrder || order;
-      await generateOrderInvoice(targetOrder);
+      await generateOrderInvoice(targetOrder, { audience: "admin" });
     } catch (error) {
       debugError("Error generating PDF invoice:", error)
       alert("Failed to download PDF invoice. Please try again.")

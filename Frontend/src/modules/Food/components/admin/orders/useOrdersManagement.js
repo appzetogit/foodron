@@ -228,7 +228,7 @@ export function useOrdersManagement(orders, statusKey, title) {
   }
 
   const handlePrintOrder = async (order) => {
-    await generateOrderInvoice(order)
+    await generateOrderInvoice(order, { audience: "admin" })
   }
 
   const toggleColumn = (columnKey) => {
