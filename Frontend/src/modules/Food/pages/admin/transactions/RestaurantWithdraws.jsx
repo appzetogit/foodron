@@ -517,103 +517,126 @@ export default function RestaurantWithdraws() {
 
         {/* View Withdraw Dialog */}
         <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-          <DialogContent className="max-w-md bg-white p-0">
+          <DialogContent className="max-w-lg bg-white p-0">
             <DialogHeader className="px-6 pt-6 pb-4">
               <DialogTitle>Withdraw Request Details</DialogTitle>
             </DialogHeader>
             {selectedWithdraw && (
-              <div className="px-6 pb-6 space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Amount</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">
-                    {formatCurrency(selectedWithdraw.amount)}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Restaurant Name</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{selectedWithdraw.restaurantName || 'N/A'}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Restaurant ID</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{selectedWithdraw.restaurantIdString || 'N/A'}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Request Time</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedWithdraw.requestedAt || selectedWithdraw.createdAt)}</p>
-                </div>
-                {(selectedWithdraw.status === 'Approved' || selectedWithdraw.status === 'Processed') && selectedWithdraw.processedAt && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Approved Time</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedWithdraw.processedAt)}</p>
-                  </div>
-                )}
-                {selectedWithdraw.status === 'Rejected' && selectedWithdraw.processedAt && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Rejected Time</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedWithdraw.processedAt)}</p>
-                  </div>
-                )}
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Status</label>
-                  <p className="mt-1">
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(selectedWithdraw.status)}`}>
-                      {selectedWithdraw.status}
-                    </span>
-                  </p>
-                </div>
-                <div className="border-t border-slate-200 pt-4">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Bank Details</label>
-                  <div className="mt-2 space-y-2">
-                    <p className="text-sm text-slate-800">
-                      <span className="font-semibold">Account Holder:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.accountHolderName || selectedWithdraw.restaurantId?.accountHolderName || 'N/A'}
-                    </p>
-                    <p className="text-sm text-slate-800">
-                      <span className="font-semibold">Account Number:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.accountNumber || selectedWithdraw.restaurantId?.accountNumber || 'N/A'}
-                    </p>
-                    <p className="text-sm text-slate-800">
-                      <span className="font-semibold">IFSC:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.ifscCode || selectedWithdraw.restaurantId?.ifscCode || 'N/A'}
-                    </p>
-                    <p className="text-sm text-slate-800">
-                      <span className="font-semibold">Account Type:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.accountType || selectedWithdraw.restaurantId?.accountType || 'N/A'}
-                    </p>
-                    <p className="text-sm text-slate-800">
-                      <span className="font-semibold">UPI ID:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.upiId || selectedWithdraw.restaurantId?.upiId || 'N/A'}
-                    </p>
-                    {getSafeQrUrl(selectedWithdraw.restaurantBankDetails?.upiQrImage || selectedWithdraw.restaurantId?.upiQrImage) ? (
+              <div className="px-6 pb-6 space-y-5 max-h-[70vh] overflow-y-auto">
+                {/* Request Details */}
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Request Details</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Amount</label>
+                      <p className="text-sm font-semibold text-slate-900 mt-0.5">{formatCurrency(selectedWithdraw.amount)}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Status</label>
+                      <p className="mt-0.5">
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadge(selectedWithdraw.status)}`}>
+                          {selectedWithdraw.status}
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Restaurant Name</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedWithdraw.restaurantName || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Restaurant ID</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedWithdraw.restaurantIdString || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Request Time</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{formatDate(selectedWithdraw.requestedAt || selectedWithdraw.createdAt)}</p>
+                    </div>
+                    {(selectedWithdraw.status === 'Approved' || selectedWithdraw.status === 'Processed') && selectedWithdraw.processedAt && (
                       <div>
-                        <p className="text-sm text-slate-800 font-semibold mb-2">UPI QR</p>
-                        <img
-                          src={getSafeQrUrl(selectedWithdraw.restaurantBankDetails?.upiQrImage || selectedWithdraw.restaurantId?.upiQrImage)}
-                          alt="Restaurant UPI QR"
-                          className="w-32 h-32 object-contain border border-slate-200 rounded-md bg-white"
-                        />
+                        <label className="text-[11px] font-semibold text-slate-500 uppercase">Approved Time</label>
+                        <p className="text-sm font-medium text-slate-900 mt-0.5">{formatDate(selectedWithdraw.processedAt)}</p>
                       </div>
-                    ) : null}
+                    )}
+                    {selectedWithdraw.status === 'Rejected' && selectedWithdraw.processedAt && (
+                      <div>
+                        <label className="text-[11px] font-semibold text-slate-500 uppercase">Rejected Time</label>
+                        <p className="text-sm font-medium text-slate-900 mt-0.5">{formatDate(selectedWithdraw.processedAt)}</p>
+                      </div>
+                    )}
                   </div>
+                  {selectedWithdraw.rejectionReason && (
+                    <div className="mt-3 pt-3 border-t border-slate-100">
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Rejection Reason</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedWithdraw.rejectionReason}</p>
+                    </div>
+                  )}
                 </div>
-                {selectedWithdraw.paymentProof && (
-                  <div className="border-t border-slate-200 pt-4">
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Payment Proof</label>
-                    <div className="mt-2">
-                      <a href={selectedWithdraw.paymentProof} target="_blank" rel="noopener noreferrer">
-                        <img
-                          src={selectedWithdraw.paymentProof}
-                          alt="Payment Proof"
-                          className="w-32 h-32 object-contain border border-slate-200 rounded-md bg-white"
-                        />
-                      </a>
+
+                {/* Bank / Payment Details */}
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Bank / Payment Details</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Account Holder</label>
+                      <p className="text-sm text-slate-800 mt-0.5">
+                        {selectedWithdraw.restaurantBankDetails?.accountHolderName || selectedWithdraw.restaurantId?.accountHolderName || 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Account Number</label>
+                      <p className="text-sm text-slate-800 mt-0.5">
+                        {selectedWithdraw.restaurantBankDetails?.accountNumber || selectedWithdraw.restaurantId?.accountNumber || 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">IFSC</label>
+                      <p className="text-sm text-slate-800 mt-0.5">
+                        {selectedWithdraw.restaurantBankDetails?.ifscCode || selectedWithdraw.restaurantId?.ifscCode || 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Account Type</label>
+                      <p className="text-sm text-slate-800 mt-0.5">
+                        {selectedWithdraw.restaurantBankDetails?.accountType || selectedWithdraw.restaurantId?.accountType || 'N/A'}
+                      </p>
+                    </div>
+                    <div className="col-span-2">
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">UPI ID</label>
+                      <p className="text-sm text-slate-800 mt-0.5">
+                        {selectedWithdraw.restaurantBankDetails?.upiId || selectedWithdraw.restaurantId?.upiId || 'N/A'}
+                      </p>
                     </div>
                   </div>
-                )}
-                {selectedWithdraw.rejectionReason && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Rejection Reason</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{selectedWithdraw.rejectionReason}</p>
+                </div>
+
+                {/* Proof images */}
+                {(getSafeQrUrl(selectedWithdraw.restaurantBankDetails?.upiQrImage || selectedWithdraw.restaurantId?.upiQrImage) || selectedWithdraw.paymentProof) && (
+                  <div className="rounded-lg border border-slate-200 p-4">
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Proof Images</p>
+                    <div className="flex flex-wrap gap-4">
+                      {getSafeQrUrl(selectedWithdraw.restaurantBankDetails?.upiQrImage || selectedWithdraw.restaurantId?.upiQrImage) && (
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-500 uppercase mb-1.5">UPI QR</p>
+                          <img
+                            src={getSafeQrUrl(selectedWithdraw.restaurantBankDetails?.upiQrImage || selectedWithdraw.restaurantId?.upiQrImage)}
+                            alt="Restaurant UPI QR"
+                            className="w-28 h-28 object-contain border border-slate-200 rounded-md bg-white"
+                          />
+                        </div>
+                      )}
+                      {selectedWithdraw.paymentProof && (
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-500 uppercase mb-1.5">Payment Proof</p>
+                          <a href={selectedWithdraw.paymentProof} target="_blank" rel="noopener noreferrer">
+                            <img
+                              src={selectedWithdraw.paymentProof}
+                              alt="Payment Proof"
+                              className="w-28 h-28 object-contain border border-slate-200 rounded-md bg-white"
+                            />
+                          </a>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

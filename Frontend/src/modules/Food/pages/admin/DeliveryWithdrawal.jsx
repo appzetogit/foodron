@@ -382,110 +382,121 @@ export default function DeliveryWithdrawal() {
 
         {/* View details dialog */}
         <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-          <DialogContent className="max-w-md bg-white p-0">
+          <DialogContent className="max-w-lg bg-white p-0">
             <DialogHeader className="px-6 pt-6 pb-4">
               <DialogTitle>Withdrawal request details</DialogTitle>
             </DialogHeader>
             {selectedRequest && (
-              <div className="px-6 pb-6 space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Amount</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{formatCurrency(selectedRequest.amount)}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Delivery boy</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.deliveryName || "N/A"}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Partner Phone</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.deliveryIdString || "N/A"}</p>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Phone</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.deliveryPhone || "N/A"}</p>
-                </div>
-                {selectedRequest.upiId && (
-                  <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100 mb-2">
-                    <div className="flex items-center gap-2 mb-1">
-                      <QrCode className="w-4 h-4 text-emerald-600" />
-                      <label className="text-xs font-bold text-emerald-800 uppercase">UPI Information</label>
+              <div className="px-6 pb-6 space-y-5 max-h-[70vh] overflow-y-auto">
+                {/* Request Details */}
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Request Details</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Amount</label>
+                      <p className="text-sm font-semibold text-slate-900 mt-0.5">{formatCurrency(selectedRequest.amount)}</p>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-semibold text-slate-900">{selectedRequest.upiId}</p>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Status</label>
+                      <p className="mt-0.5">
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadge(selectedRequest.status)}`}>
+                          {selectedRequest.status}
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Delivery Boy</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedRequest.deliveryName || "N/A"}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Partner ID</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedRequest.deliveryIdString || "N/A"}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Phone</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedRequest.deliveryPhone || "N/A"}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Request Time</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{formatDate(selectedRequest.requestedAt || selectedRequest.createdAt)}</p>
+                    </div>
+                    {(selectedRequest.status === "Approved" || selectedRequest.status === "Processed") && selectedRequest.processedAt && (
+                      <div>
+                        <label className="text-[11px] font-semibold text-slate-500 uppercase">Processed At</label>
+                        <p className="text-sm font-medium text-slate-900 mt-0.5">{formatDate(selectedRequest.processedAt)}</p>
+                      </div>
+                    )}
+                    {selectedRequest.status === "Rejected" && selectedRequest.processedAt && (
+                      <div>
+                        <label className="text-[11px] font-semibold text-slate-500 uppercase">Rejected At</label>
+                        <p className="text-sm font-medium text-slate-900 mt-0.5">{formatDate(selectedRequest.processedAt)}</p>
+                      </div>
+                    )}
+                  </div>
+                  {selectedRequest.rejectionReason && (
+                    <div className="mt-3 pt-3 border-t border-slate-100">
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Rejection Reason</label>
+                      <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedRequest.rejectionReason}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bank / Payment Details */}
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Bank / Payment Details</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Bank Name</label>
+                      <p className="text-sm text-slate-800 mt-0.5">{selectedRequest.bankDetails?.bankName || "N/A"}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Account Number</label>
+                      <p className="text-sm text-slate-800 mt-0.5">{selectedRequest.bankDetails?.accountNumber || "N/A"}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">IFSC Code</label>
+                      <p className="text-sm text-slate-800 mt-0.5 uppercase">{selectedRequest.bankDetails?.ifscCode || "N/A"}</p>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-500 uppercase">Holder Name</label>
+                      <p className="text-sm text-slate-800 mt-0.5">{selectedRequest.bankDetails?.accountHolderName || "N/A"}</p>
+                    </div>
+                    {selectedRequest.upiId && (
+                      <div className="col-span-2">
+                        <label className="text-[11px] font-semibold text-slate-500 uppercase">UPI ID</label>
+                        <p className="text-sm text-slate-800 mt-0.5">{selectedRequest.upiId}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Proof Images */}
+                {(selectedRequest.upiQrCode || selectedRequest.paymentProof) && (
+                  <div className="rounded-lg border border-slate-200 p-4">
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Proof Images</p>
+                    <div className="flex flex-wrap gap-3">
                       {selectedRequest.upiQrCode && (
-                        <button 
+                        <button
                           onClick={() => window.open(selectedRequest.upiQrCode, '_blank')}
-                          className="text-[10px] bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700 transition-colors flex items-center gap-1"
+                          className="flex items-center gap-1 text-xs bg-emerald-600 text-white px-3 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
                         >
-                          <Eye className="w-3 h-3" />
-                          View QR
+                          <QrCode className="w-3.5 h-3.5" />
+                          View UPI QR
                         </button>
                       )}
+                      {selectedRequest.paymentProof && (
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-500 uppercase mb-1.5">Payment Proof</p>
+                          <a href={selectedRequest.paymentProof} target="_blank" rel="noopener noreferrer">
+                            <img
+                              src={selectedRequest.paymentProof}
+                              alt="Payment Proof"
+                              className="w-28 h-28 object-contain border border-slate-200 rounded-md bg-white"
+                            />
+                          </a>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Bank Name</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.bankDetails?.bankName || "N/A"}</p>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Account Number</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.bankDetails?.accountNumber || "N/A"}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">IFSC Code</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1 uppercase text-emerald-600">{selectedRequest.bankDetails?.ifscCode || "N/A"}</p>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Holder Name</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.bankDetails?.accountHolderName || "N/A"}</p>
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Request time</label>
-                  <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedRequest.requestedAt || selectedRequest.createdAt)}</p>
-                </div>
-                {(selectedRequest.status === "Approved" || selectedRequest.status === "Processed") && selectedRequest.processedAt && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Processed at</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedRequest.processedAt)}</p>
-                  </div>
-                )}
-                {selectedRequest.status === "Rejected" && selectedRequest.processedAt && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Rejected at</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedRequest.processedAt)}</p>
-                  </div>
-                )}
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Status</label>
-                  <p className="mt-1">
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(selectedRequest.status)}`}>
-                      {selectedRequest.status}
-                    </span>
-                  </p>
-                </div>
-                {selectedRequest.paymentProof && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Payment Proof</label>
-                    <div className="mt-2">
-                      <a href={selectedRequest.paymentProof} target="_blank" rel="noopener noreferrer">
-                        <img
-                          src={selectedRequest.paymentProof}
-                          alt="Payment Proof"
-                          className="w-32 h-32 object-contain border border-slate-200 rounded-md bg-white"
-                        />
-                      </a>
-                    </div>
-                  </div>
-                )}
-                {selectedRequest.rejectionReason && (
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Rejection reason</label>
-                    <p className="text-sm font-medium text-slate-900 mt-1">{selectedRequest.rejectionReason}</p>
                   </div>
                 )}
               </div>
