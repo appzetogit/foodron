@@ -78,6 +78,17 @@ export const connectDB = async () => {
             process.exit(1);
         }
 
+        // User activity log indexes (TTL on screen_view, per-user/eventType lookups). Not money-critical,
+        // so a failure here logs and continues rather than blocking startup.
+        try {
+            const { FoodUserActivityLog } = await import(
+                '../modules/food/admin/models/userActivityLog.model.js'
+            );
+            await FoodUserActivityLog.ensureIndexes();
+        } catch (activityIdxErr) {
+            logger.warn(`User activity log index ensure failed: ${activityIdxErr.message}`);
+        }
+
         // Programmatically inspect and drop legacy non-sparse index to prevent duplicate null key errors
         try {
             const db = conn.connection.db;
