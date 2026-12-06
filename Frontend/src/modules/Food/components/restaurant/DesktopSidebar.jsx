@@ -51,6 +51,20 @@ export default function DesktopSidebar({ isCollapsed, onToggle }) {
   const [logoUrl, setLogoUrl] = useState(() => getAppLogo("restaurant"));
   const [profileOpen, setProfileOpen] = useState(false);
   const { unreadCount } = useNotificationInbox("restaurant", { limit: 20, pollMs: 5 * 60 * 1000 });
+  const [isOnline, setIsOnline] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("restaurant_online_status")) === true;
+    } catch {
+      return false;
+    }
+  });
+
+  // Same sync as the mobile navbar tag: status page broadcasts changes via this event.
+  useEffect(() => {
+    const onChange = (e) => setIsOnline(Boolean(e.detail?.isOnline));
+    window.addEventListener("restaurantStatusChanged", onChange);
+    return () => window.removeEventListener("restaurantStatusChanged", onChange);
+  }, []);
 
   useEffect(() => {
     const fetchRestaurantData = async () => {
@@ -59,6 +73,7 @@ export default function DesktopSidebar({ isCollapsed, onToggle }) {
         const data = extractRestaurantPayload(response);
         if (data) {
           setRestaurantData(data);
+          if (typeof data.isAcceptingOrders === "boolean") setIsOnline(data.isAcceptingOrders);
         }
       } catch (error) {
         // Silently handle
@@ -164,6 +179,18 @@ export default function DesktopSidebar({ isCollapsed, onToggle }) {
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-gray-900 text-sm truncate">{restaurantName}</span>
               <span className="text-xs text-gray-500 truncate">Restaurant panel</span>
+              {/* Opens the status page, which applies outlet-timing / closed-day rules before going online. */}
+              <button
+                type="button"
+                onClick={() => navigate("/food/restaurant/status")}
+                aria-label={`Restaurant is ${isOnline ? "online" : "offline"}. Change status`}
+                className={`mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-80 ${
+                  isOnline ? "border-green-200 bg-green-50 text-green-700" : "border-gray-300 bg-gray-100 text-gray-600"
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-green-500" : "bg-gray-400"}`} />
+                {isOnline ? "Online" : "Offline"}
+              </button>
             </div>
           )}
         </div>
