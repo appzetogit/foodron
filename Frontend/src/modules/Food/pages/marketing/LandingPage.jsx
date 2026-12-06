@@ -4,7 +4,6 @@ import { motion, useScroll, useMotionValueEvent, useReducedMotion, AnimatePresen
 import {
   UtensilsCrossed,
   Store,
-  Apple,
   ArrowRight,
   ArrowLeft,
   ShieldCheck,
@@ -139,6 +138,23 @@ const FEATURE_ICON_MAP = {
   store: Store,
   card: CreditCard,
 }
+
+/** Accurate 4-color Google Play "play button" glyph — official badges use this, not a flat triangle. */
+const GooglePlayGlyph = ({ className }) => (
+  <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
+    <path fill="#00D2FF" d="M31 23c-5 5-8 12-8 21v424c0 9 3 16 8 21l3 2 237-237v-6L34 21z" />
+    <path fill="#00F076" d="M349 338l-79-79v-6l79-79 2 1 94 53c27 15 27 40 0 55l-94 53z" />
+    <path fill="#FF3A44" d="M351 337 270 256 31 489c9 9 24 11 40 2l280-154" />
+    <path fill="#FFCF00" d="M351 175 71 19C55 10 40 12 31 21l239 235z" />
+  </svg>
+)
+
+/** Apple logo glyph for the App Store badge. */
+const AppleGlyph = ({ className }) => (
+  <svg viewBox="0 0 384 512" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M318 268c0-56 46-83 48-84-26-38-67-43-81-44-35-3-67 20-85 20s-46-20-76-19c-39 1-75 23-95 58-41 70-10 174 29 231 19 28 42 59 72 58 29-1 40-19 75-19s45 19 76 18c31-1 51-28 70-57 22-32 31-63 32-65-1 0-60-23-61-91zM260 72c16-19 27-46 24-72-23 1-51 15-67 34-15 17-28 44-25 70 25 2 51-13 68-32z" />
+  </svg>
+)
 
 const mergeLandingContent = (fallback, data) => {
   if (!data) return fallback
@@ -925,56 +941,79 @@ export default function LandingPage() {
       )}
 
       {/* Download Fudron App Today! Banner */}
-      <Section id="download-app" className="bg-white py-10 md:py-14">
+      <Section id="download-app" className="bg-white py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <div
-            className="relative flex flex-col items-center justify-between gap-8 overflow-hidden rounded-[2rem] px-8 py-10 text-white shadow-[0_24px_56px_rgba(230,27,35,0.3)] md:flex-row md:px-14 md:py-12"
-            style={{ background: `linear-gradient(115deg, ${BRAND.red} 0%, ${BRAND.orange} 100%)` }}
+            className="relative isolate flex flex-col items-center gap-10 overflow-hidden rounded-[2.25rem] px-8 py-12 text-white shadow-[0_28px_64px_rgba(230,27,35,0.32)] md:flex-row md:justify-between md:px-16 md:py-14"
+            style={{ background: `linear-gradient(120deg, ${BRAND.dark} 0%, ${BRAND.red} 55%, ${BRAND.orange} 100%)` }}
           >
-            <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-white/10" />
-            <div className="pointer-events-none absolute -bottom-20 left-1/3 size-72 rounded-full bg-white/10" />
+            <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-white/10 blur-sm" />
+            <div className="pointer-events-none absolute -bottom-24 left-1/4 size-80 rounded-full bg-black/10 blur-sm" />
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.06]"
+              style={{
+                backgroundImage: "radial-gradient(circle, #fff 1px, transparent 1px)",
+                backgroundSize: "18px 18px",
+              }}
+            />
 
-            <div className="relative z-10 text-center md:text-left">
-              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">{content.downloadAppHeadline}</h2>
-              <p className="mt-2 text-sm text-white/90">{content.downloadAppDescription}</p>
+            <div className="relative z-10 text-center md:max-w-sm md:text-left">
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold backdrop-blur-sm">
+                <Gift className="size-3.5" /> Flat 50% off on your first order
+              </span>
+              <h2 className="text-2xl font-black leading-tight tracking-tight sm:text-4xl">
+                {content.downloadAppHeadline}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-white/85 sm:text-base">
+                {content.downloadAppDescription}
+              </p>
+
+              <div className="relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+                {content.playStoreUrl && (
+                  <a
+                    href={content.playStoreUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-black px-4 py-2.5 text-white shadow-lg transition-transform hover:scale-105"
+                  >
+                    <GooglePlayGlyph className="size-6 shrink-0" />
+                    <div className="text-left leading-tight">
+                      <span className="block text-[9px] uppercase tracking-wider text-white/70">GET IT ON</span>
+                      <span className="block text-sm font-bold">Google Play</span>
+                    </div>
+                  </a>
+                )}
+                {content.appStoreUrl && (
+                  <a
+                    href={content.appStoreUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-black px-4 py-2.5 text-white shadow-lg transition-transform hover:scale-105"
+                  >
+                    <AppleGlyph className="size-6 shrink-0" />
+                    <div className="text-left leading-tight">
+                      <span className="block text-[9px] text-white/70">Download on the</span>
+                      <span className="block text-sm font-bold">App Store</span>
+                    </div>
+                  </a>
+                )}
+              </div>
             </div>
 
-            <div className="relative z-10 flex flex-wrap items-center justify-center gap-3">
-              {content.playStoreUrl && (
-                <a
-                  href={content.playStoreUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-black px-4 py-2.5 text-white shadow-lg transition-transform hover:scale-105"
-                >
-                  <Play className="size-5 fill-emerald-400 text-emerald-400" />
-                  <div className="text-left leading-tight">
-                    <span className="block text-[9px] uppercase tracking-wider text-white/75">GET IT ON</span>
-                    <span className="block text-sm font-bold">Google Play</span>
-                  </div>
-                </a>
-              )}
-              {content.appStoreUrl && (
-                <a
-                  href={content.appStoreUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-black px-4 py-2.5 text-white shadow-lg transition-transform hover:scale-105"
-                >
-                  <Apple className="size-5" />
-                  <div className="text-left leading-tight">
-                    <span className="block text-[9px] text-white/75">Download on the</span>
-                    <span className="block text-sm font-bold">App Store</span>
-                  </div>
-                </a>
-              )}
-            </div>
-
-            {/* Mini App Card Peeking from Bottom */}
-            <div className="relative z-10 hidden items-center gap-4 lg:flex">
-              <div className="h-0.5 w-12 bg-white/60" />
-              <div className="-mb-12 w-32 -rotate-3 rounded-2xl border-4 border-[#181B24] bg-white p-4 text-center shadow-2xl">
+            {/* Phone Mockup Peeking from the Side */}
+            <div className="relative z-10 hidden shrink-0 lg:block">
+              <div className="w-40 -rotate-6 rounded-[1.75rem] border-[6px] border-[#1B1E28] bg-white p-3 shadow-2xl">
+                <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
                 <FudronLogo companyName={companyName} size="sm" />
+                <div
+                  className="mt-3 rounded-xl p-2.5 text-left text-white shadow-md"
+                  style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
+                >
+                  <p className="text-[11px] font-black leading-tight">Flat 50% OFF</p>
+                  <p className="text-[8px] text-white/90">First order only</p>
+                </div>
+                <div className="mt-2.5 h-10 rounded-lg bg-slate-100" />
+                <div className="mt-1.5 h-10 rounded-lg bg-slate-100" />
               </div>
             </div>
           </div>
