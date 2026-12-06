@@ -1052,7 +1052,7 @@ export default function SubscriptionManagement() {
                             <textarea
                                 value={formData.description}
                                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                placeholder="What's included in this plan? (e.g. Priority support, lower commissions)"
+                                placeholder="What's included in this plan? (e.g. Priority support, lower service charges)"
                                 rows="3"
                                 className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-[#FF0000]/10 focus:border-[#FF0000] transition-all placeholder:text-slate-400 resize-none"
                             />

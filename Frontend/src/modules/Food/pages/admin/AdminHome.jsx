@@ -262,7 +262,7 @@ export default function AdminHome() {
 
   const activityFeed = dashboardData?.liveSignals || []
   const platformFeePlusCommissionLabel = `Platform fee: ${formatCurrency(ptPlatformFee)}`
-  const commissionBreakdownLabel = `Rest. commission: ${formatCurrency(ptRestaurantCommission)}`
+  const commissionBreakdownLabel = `Rest. service charge: ${formatCurrency(ptRestaurantCommission)}`
   const quickBreakdownLabel = `Quick share: ${formatCurrency(ptQuickShare)}`
   // Old fallback helper only if breakdown is empty (legacy cache fallback)
   const totalRevenueHelper = ptBreakdown && (ptPlatformFee > 0 || ptRestaurantCommission > 0 || ptQuickShare > 0)
@@ -566,7 +566,7 @@ export default function AdminHome() {
         <SectionCard
           className="lg:col-span-2 !rounded-xl sm:!rounded-2xl !border-slate-200/80 !shadow-xs"
           title="Revenue trajectory"
-          subtitle="Commission and gross revenue with order volume"
+          subtitle="Service charge and gross revenue with order volume"
         >
           <div className="h-64 sm:h-72 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>

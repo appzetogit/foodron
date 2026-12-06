@@ -565,16 +565,16 @@ export default function EditRestaurant() {
             <section className="bg-white rounded-xl border border-slate-200 p-6">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-900">Restaurant Commission</h2>
+                  <h2 className="text-lg font-semibold text-slate-900">Restaurant Service Charge</h2>
                   <p className="text-sm text-slate-500 mt-1">
-                    Set a custom commission percentage to deduct automatically from each order subtotal.
+                    Set a custom service charge percentage to deduct automatically from each order subtotal.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label>Commission Percentage (%)</Label>
+                  <Label>Service Charge Percentage (%)</Label>
                   <Input
                     type="number"
                     min="0"

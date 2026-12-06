@@ -53,7 +53,7 @@ function OrderDeductionLine({ order }) {
   if (!(d.discount > 0 || d.delivery > 0 || d.adminFunded > 0 || d.gst > 0)) return null
   return (
     <p className="mt-1 text-[11px] text-red-600">
-      Commission {fmtInr(d.commission)}
+      Service Charge {fmtInr(d.commission)}
       {d.menu > 0 ? ` · Menu discount (your share) ${fmtInr(d.menu)}` : ""}
       {d.coupon > 0 ? ` · Coupon (your share) ${fmtInr(d.coupon)}` : ""}
       {d.delivery > 0 ? ` · Delivery fee ${fmtInr(d.delivery)}` : ""}
@@ -671,7 +671,7 @@ export default function HubFinance() {
               <p class="value">${fmt(summary.totalRestaurantGross)}</p>
             </div>
             <div class="summary-card">
-              <p class="label">Commission</p>
+              <p class="label">Service Charge</p>
               <p class="value">${fmt(summary.totalCommission)}</p>
             </div>
             <div class="summary-card">
@@ -696,7 +696,7 @@ export default function HubFinance() {
                   <th style="width: 16%;">Items</th>
                   <th style="width: 5%;">Qty</th>
                   <th style="width: 10%;">Restaurant Gross</th>
-                  <th style="width: 9%;">Commission</th>
+                  <th style="width: 9%;">Service Charge</th>
                   <th style="width: 9%;">Discount (your share)</th>
                   <th style="width: 8%;">Delivery fee</th>
                   <th style="width: 10%;">Earning</th>
@@ -1100,11 +1100,11 @@ export default function HubFinance() {
                   <p className="mt-1 text-xs text-gray-500">Total unsettled share</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Cycle commission</p>
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Cycle service charge</p>
                   <p className="text-2xl font-bold text-gray-900">
                     ₹{currentCycleCommission.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
-                  <p className="mt-1 text-xs text-gray-500">Current cycle platform commission</p>
+                  <p className="mt-1 text-xs text-gray-500">Current cycle platform service charge</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
                   <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Cycle GST on payout</p>
@@ -1522,7 +1522,7 @@ export default function HubFinance() {
                   <p className="text-base font-semibold text-gray-900">₹{invoiceSummary.gross.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                 </div>
                 <div className="rounded-md bg-gray-50 p-3">
-                  <p className="text-xs text-gray-600">Commission</p>
+                  <p className="text-xs text-gray-600">Service Charge</p>
                   <p className="text-base font-semibold text-gray-900">₹{invoiceSummary.commission.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                 </div>
                 <div className="rounded-md bg-gray-50 p-3">

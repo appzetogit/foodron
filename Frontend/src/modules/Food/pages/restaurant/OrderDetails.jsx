@@ -709,7 +709,7 @@ export default function OrderDetails({ orderId: propOrderId, isSidebar = false, 
               </div>
             )}
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-red-700">Commission Paid</span>
+              <span className="text-sm text-red-700">Service Charge Paid</span>
               <span className="text-sm text-red-700">{formatDiscount(orderData.billing.restaurantCommission)}</span>
             </div>
             {Number(orderData.billing.menuDiscount) > 0 && (
@@ -764,7 +764,7 @@ export default function OrderDetails({ orderId: propOrderId, isSidebar = false, 
                   <span className="text-gray-900">{formatMoney(orderData.earningBreakdown.gross)}</span>
                 </div>
                 <div className="flex justify-between py-0.5 text-red-700">
-                  <span>Commission</span>
+                  <span>Service Charge</span>
                   <span>{formatDiscount(orderData.earningBreakdown.commission)}</span>
                 </div>
                 {Number(orderData.earningBreakdown.restaurantDeliveryFee) > 0 && (
@@ -801,7 +801,7 @@ export default function OrderDetails({ orderId: propOrderId, isSidebar = false, 
                     <span>
                       GST on payout
                       {Number(orderData.earningBreakdown.gstRate) > 0
-                        ? ` (${orderData.earningBreakdown.gstRate}% of net earning after commission)`
+                        ? ` (${orderData.earningBreakdown.gstRate}% of net earning after service charge)`
                         : ""}
                     </span>
                     <span>{formatDiscount(orderData.earningBreakdown.gstOnPayout)}</span>

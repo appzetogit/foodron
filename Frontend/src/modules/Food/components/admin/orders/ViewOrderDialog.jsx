@@ -759,7 +759,7 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                     </p>
                     <div className="flex justify-between text-sm items-center">
                       <span className="text-slate-600 flex items-center gap-1">
-                        Admin Commission
+                        Admin Service Charge
                         {commissionPct > 0 && (
                           <span className="text-[10px] text-slate-400 font-normal">
                             ({commissionPct.toFixed(1)}% of subtotal)
@@ -792,7 +792,7 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                           GST on Payout
                           {restaurantGstRate > 0 && (
                             <span className="text-[10px] text-slate-400 font-normal">
-                              ({restaurantGstRate}% of net earning after commission)
+                              ({restaurantGstRate}% of net earning after service charge)
                             </span>
                           )}
                         </span>

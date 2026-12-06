@@ -936,7 +936,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
     }
     const payoutSplitRowIndex = isAdminInvoice ? summaryRows.length : -1
     if (isAdminInvoice) {
-      if (restaurantCommission > 0) summaryRows.push(["Restaurant Commission", formatMoney(restaurantCommission)])
+      if (restaurantCommission > 0) summaryRows.push(["Restaurant Service Charge", formatMoney(restaurantCommission)])
       if (platformFee > 0) summaryRows.push(["Platform Fee (to Admin)", formatMoney(platformFee)])
       if (restaurantGstOnPayout > 0) summaryRows.push(["GST on Restaurant Payout", formatMoney(restaurantGstOnPayout)])
       summaryRows.push([isQuickOrder ? "Store Earning" : "Restaurant Earning", formatMoney(restaurantEarning)])
@@ -946,7 +946,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
       if (!isQuickOrder && quickRestaurantShare > 0) {
         summaryRows.push(["Quick Delivery Share", formatMoney(quickRestaurantShare)])
       }
-      if (restaurantCommission > 0) summaryRows.push(["Commission", `- ${formatMoney(restaurantCommission)}`])
+      if (restaurantCommission > 0) summaryRows.push(["Service Charge", `- ${formatMoney(restaurantCommission)}`])
       summaryRows.push(["Order Total", formatMoney(restaurantOrderTotal)])
       if (restaurantGstOnPayout > 0) summaryRows.push(["GST on Payout", `- ${formatMoney(restaurantGstOnPayout)}`])
       summaryRows.push([isQuickOrder ? "Store Earning" : "Restaurant Earning", formatMoney(restaurantEarning)])

@@ -196,7 +196,7 @@ export default function RestaurantCommission() {
 
     const pct = parseFloat(commissionPercentage)
     if (isNaN(pct) || pct < 0 || pct > 100) {
-      toast.error("Commission must be a percentage between 0 and 100")
+      toast.error("Service charge must be a percentage between 0 and 100")
       return
     }
 
@@ -213,12 +213,12 @@ export default function RestaurantCommission() {
         prev.map(r => (r.id === targetRestaurant.id) ? { ...r, commissionPercentage: pct } : r)
       )
 
-      toast.success(`Commission set to ${pct}% for ${targetRestaurant.name}`)
+      toast.success(`Service charge set to ${pct}% for ${targetRestaurant.name}`)
       setIsAddModalOpen(false)
       setNewCommissionForm({ restaurantId: "", commissionPercentage: "" })
     } catch (err) {
       debugError("Failed to add commission:", err)
-      toast.error(err?.response?.data?.message || "Failed to set commission percentage")
+      toast.error(err?.response?.data?.message || "Failed to set service charge percentage")
     } finally {
       setIsSaving(false)
     }
@@ -238,7 +238,7 @@ export default function RestaurantCommission() {
 
     const pct = parseFloat(commissionInput)
     if (isNaN(pct) || pct < 0 || pct > 100) {
-      toast.error("Commission must be a percentage between 0 and 100")
+      toast.error("Service charge must be a percentage between 0 and 100")
       return
     }
 
@@ -252,13 +252,13 @@ export default function RestaurantCommission() {
         prev.map(r => r.id === selectedRestaurant.id ? { ...r, commissionPercentage: pct } : r)
       )
 
-      toast.success(`Commission updated to ${pct}% for ${selectedRestaurant.name}`)
+      toast.success(`Service charge updated to ${pct}% for ${selectedRestaurant.name}`)
       setIsEditModalOpen(false)
       setSelectedRestaurant(null)
       setCommissionInput("")
     } catch (err) {
       debugError("Failed to edit commission:", err)
-      toast.error(err?.response?.data?.message || "Failed to update commission percentage")
+      toast.error(err?.response?.data?.message || "Failed to update service charge percentage")
     } finally {
       setIsSaving(false)
     }
@@ -284,12 +284,12 @@ export default function RestaurantCommission() {
         prev.map(r => r.id === selectedRestaurant.id ? { ...r, commissionPercentage: DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE } : r)
       )
 
-      toast.success(`Commission reset to ${DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}% for ${selectedRestaurant.name}`)
+      toast.success(`Service charge reset to ${DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}% for ${selectedRestaurant.name}`)
       setIsDeleteConfirmOpen(false)
       setSelectedRestaurant(null)
     } catch (err) {
       debugError("Failed to reset commission:", err)
-      toast.error(err?.response?.data?.message || "Failed to reset commission percentage")
+      toast.error(err?.response?.data?.message || "Failed to reset service charge percentage")
     } finally {
       setIsSaving(false)
     }
@@ -300,7 +300,7 @@ export default function RestaurantCommission() {
     e.preventDefault()
     const pct = parseFloat(bulkCommissionInput)
     if (isNaN(pct) || pct < 0 || pct > 100) {
-      toast.error("Commission must be a percentage between 0 and 100")
+      toast.error("Service charge must be a percentage between 0 and 100")
       return
     }
 
@@ -331,7 +331,7 @@ export default function RestaurantCommission() {
         prev.map(r => successIds.has(r.id) ? { ...r, commissionPercentage: pct } : r)
       )
 
-      if (successCount > 0) toast.success(`Commission set to ${pct}% for ${successCount} restaurant(s)`)
+      if (successCount > 0) toast.success(`Service charge set to ${pct}% for ${successCount} restaurant(s)`)
       if (failCount > 0) toast.error(`Failed to update ${failCount} restaurant(s)`)
 
       setIsBulkModalOpen(false)
@@ -357,7 +357,7 @@ export default function RestaurantCommission() {
                 <Percent className="w-5 h-5 text-blue-600" />
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-slate-900">Restaurant Commission</h1>
+                <h1 className="text-2xl font-bold text-slate-900">Restaurant Service Charge</h1>
                 <span className="px-3 py-1 rounded-full text-sm font-semibold bg-slate-100 text-slate-700">
                   {configuredCount}
                 </span>
@@ -372,7 +372,7 @@ export default function RestaurantCommission() {
                   className="px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg flex items-center justify-center gap-2 shadow-sm transition-all duration-150 active:scale-95 text-sm"
                 >
                   <Percent className="w-4 h-4" />
-                  Set Commission ({selectedIds.size})
+                  Set Service Charge ({selectedIds.size})
                 </button>
               )}
               <button
@@ -380,7 +380,7 @@ export default function RestaurantCommission() {
                 className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg flex items-center justify-center gap-2 shadow-sm transition-all duration-150 active:scale-95 text-sm"
               >
                 <Plus className="w-4 h-4" />
-                Add Commission
+                Add Service Charge
               </button>
             </div>
           </div>
@@ -396,7 +396,7 @@ export default function RestaurantCommission() {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                Custom Commissions ({configuredCount})
+                Custom Service Charges ({configuredCount})
               </button>
               <button
                 onClick={() => setFilterMode("all")}
@@ -442,7 +442,7 @@ export default function RestaurantCommission() {
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-20 gap-3">
                 <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-                <p className="text-sm text-slate-500">Loading restaurants and commission policies...</p>
+                <p className="text-sm text-slate-500">Loading restaurants and service charge policies...</p>
               </div>
             ) : filteredRestaurants.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
@@ -450,7 +450,7 @@ export default function RestaurantCommission() {
                 <h3 className="text-lg font-bold text-slate-700 mb-1">No Restaurants Found</h3>
                 <p className="text-sm text-slate-500 max-w-sm">
                   {filterMode === "configured"
-                    ? "No restaurants have custom commissions configured yet. Click 'Add Commission' to set one up!"
+                    ? "No restaurants have custom service charges configured yet. Click 'Add Service Charge' to set one up!"
                     : "No approved restaurants match your search query."}
                 </p>
               </div>
@@ -507,7 +507,7 @@ export default function RestaurantCommission() {
                       className="px-6 py-4 cursor-pointer hover:bg-slate-100/80 transition-colors"
                     >
                       <div className="flex items-center gap-1.5">
-                        DEFAULT COMMISSION <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                        DEFAULT SERVICE CHARGE <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
                       </div>
                     </th>
                     <th className="px-6 py-4">STATUS</th>
@@ -579,14 +579,14 @@ export default function RestaurantCommission() {
                           <div className="flex items-center justify-center gap-3">
                             <button
                               onClick={() => openEditModal(res)}
-                              title="Edit Commission"
+                              title="Edit Service Charge"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => openDeleteConfirm(res)}
-                              title={`Reset Commission to ${DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}%`}
+                              title={`Reset Service Charge to ${DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}%`}
                               disabled={!isCustomRestaurantCommission(res.commissionPercentage)}
                               className="p-1.5 text-rose-600 hover:bg-rose-50 rounded disabled:text-slate-300 disabled:hover:bg-transparent transition-colors"
                             >
@@ -614,8 +614,8 @@ export default function RestaurantCommission() {
                 <Plus className="w-5 h-5 text-blue-600" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-bold text-slate-900">Add Commission</DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">Set a custom commission for a restaurant</p>
+                <DialogTitle className="text-xl font-bold text-slate-900">Add Service Charge</DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Set a custom service charge for a restaurant</p>
               </div>
             </div>
           </DialogHeader>
@@ -640,13 +640,13 @@ export default function RestaurantCommission() {
                   ))}
                 </select>
                 {unconfiguredRestaurantsList.length === 0 && (
-                  <p className="text-xs text-amber-600 mt-1">All approved restaurants already use the default {DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}% commission.</p>
+                  <p className="text-xs text-amber-600 mt-1">All approved restaurants already use the default {DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}% service charge.</p>
                 )}
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                  Commission Percentage (%)
+                  Service Charge Percentage (%)
                 </label>
                 <div className="relative">
                   <input
@@ -681,7 +681,7 @@ export default function RestaurantCommission() {
                 className="px-5 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
                 {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                Add Commission
+                Add Service Charge
               </button>
             </DialogFooter>
           </form>
@@ -697,8 +697,8 @@ export default function RestaurantCommission() {
                 <Pencil className="w-5 h-5 text-blue-600" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-bold text-slate-900">Edit Commission</DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">Modify individual restaurant commission policy</p>
+                <DialogTitle className="text-xl font-bold text-slate-900">Edit Service Charge</DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Modify individual restaurant service charge policy</p>
               </div>
             </div>
           </DialogHeader>
@@ -720,7 +720,7 @@ export default function RestaurantCommission() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                    Commission Percentage (%)
+                    Service Charge Percentage (%)
                   </label>
                   <div className="relative">
                     <input
@@ -772,8 +772,8 @@ export default function RestaurantCommission() {
                 <AlertTriangle className="w-5 h-5 text-red-600" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-bold text-slate-900">Reset Commission</DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">Remove custom commission rule</p>
+                <DialogTitle className="text-xl font-bold text-slate-900">Reset Service Charge</DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Remove custom service charge rule</p>
               </div>
             </div>
           </DialogHeader>
@@ -781,12 +781,12 @@ export default function RestaurantCommission() {
           {selectedRestaurant && (
             <div className="p-6">
               <p className="text-sm text-slate-600 leading-relaxed">
-                Are you sure you want to reset the custom commission percentage for{" "}
+                Are you sure you want to reset the custom service charge percentage for{" "}
                 <span className="font-bold text-slate-900">{selectedRestaurant.name}</span> back to{" "}
                 <span className="font-bold text-slate-900">{DEFAULT_RESTAURANT_COMMISSION_PERCENTAGE}%</span>?
               </p>
               <p className="text-xs text-slate-500 mt-2 italic bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                Note: Resetting restores the platform default commission for this restaurant.
+                Note: Resetting restores the platform default service charge for this restaurant.
               </p>
             </div>
           )}
@@ -821,8 +821,8 @@ export default function RestaurantCommission() {
                 <Percent className="w-5 h-5 text-red-600" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-bold text-slate-900">Bulk Set Commission</DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">Apply commission to {selectedIds.size} selected restaurant{selectedIds.size > 1 ? "s" : ""}</p>
+                <DialogTitle className="text-xl font-bold text-slate-900">Bulk Set Service Charge</DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Apply service charge to {selectedIds.size} selected restaurant{selectedIds.size > 1 ? "s" : ""}</p>
               </div>
             </div>
           </DialogHeader>
@@ -850,7 +850,7 @@ export default function RestaurantCommission() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                  Commission Percentage (%)
+                  Service Charge Percentage (%)
                 </label>
                 <div className="relative">
                   <input
@@ -870,7 +870,7 @@ export default function RestaurantCommission() {
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 mt-1.5">
-                  This will overwrite the existing commission for all selected restaurants.
+                  This will overwrite the existing service charge for all selected restaurants.
                 </p>
               </div>
             </div>

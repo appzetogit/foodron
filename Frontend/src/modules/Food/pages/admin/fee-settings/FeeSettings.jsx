@@ -835,7 +835,7 @@ export default function FeeSettings() {
                     placeholder="0"
                   />
                   <p className="text-xs text-slate-500">
-                    GST deducted from restaurant's earning (after commission), separate from customer-facing GST above
+                    GST deducted from restaurant's earning (after service charge), separate from customer-facing GST above
                   </p>
                 </div>
               </div>
