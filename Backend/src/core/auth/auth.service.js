@@ -9,6 +9,7 @@ import { FoodDeliveryPartner } from "../../modules/food/delivery/models/delivery
 import { FoodReferralSettings } from "../../modules/food/admin/models/referralSettings.model.js";
 import { FoodReferralLog } from "../../modules/food/admin/models/referralLog.model.js";
 import { FoodUserWallet } from "../../modules/food/user/models/userWallet.model.js";
+import { FoodUserActivityLog } from "../../modules/food/admin/models/userActivityLog.model.js";
 import { createOrUpdateOtp, verifyOtp } from "../otp/otp.service.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, signRestaurantRegistrationToken } from "./token.util.js";
 import { FoodRefreshToken } from "../refreshTokens/refreshToken.model.js";
@@ -271,6 +272,7 @@ export const verifyUserOtpAndLogin = async (
   fcmToken,
   platform,
   name,
+  requestMeta = {},
 ) => {
   const result = await verifyOtp(phone, otp);
 
@@ -454,6 +456,20 @@ export const verifyUserOtpAndLogin = async (
 
   const accessToken = signAccessToken(payload);
   const { refreshToken } = await createRefreshTokenSession(user._id, payload);
+
+  try {
+    await FoodUserActivityLog.create({
+      userId: user._id,
+      eventType: "login",
+      ip: requestMeta.ip || null,
+      userAgent: requestMeta.userAgent || null,
+      platform: platform || null,
+      metadata: { isNewUser },
+    });
+  } catch (e) {
+    // Never fail login due to activity-log errors.
+    logger?.warn?.({ err: e }, "Failed to record login activity log");
+  }
 
   return { accessToken, refreshToken, user, isNewUser };
 };

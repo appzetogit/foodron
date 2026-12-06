@@ -57,6 +57,7 @@ export const verifyUserOtpController = async (req, res, next) => {
       fcmToken,
       platform,
       name,
+      { ip: req.ip, userAgent: req.headers["user-agent"] || null },
     );
     return sendResponse(res, 200, "Login successful", result);
   } catch (error) {
