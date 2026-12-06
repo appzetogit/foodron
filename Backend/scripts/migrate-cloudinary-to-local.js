@@ -39,6 +39,10 @@ if (!mongoUrl) {
 const isCloudinaryUrl = (v) => typeof v === 'string' && /cloudinary/i.test(v);
 const isVideoUrl = (v) => typeof v === 'string' && /\/video\/upload\//i.test(v);
 
+/** Dotted-path read (e.g. "draft.image") — mirrors Mongo's own dotted $set semantics. */
+const getPath = (obj, dottedPath) =>
+  dottedPath.split('.').reduce((acc, key) => (acc && typeof acc === 'object' ? acc[key] : undefined), obj);
+
 async function fetchBuffer(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`fetch failed ${res.status} for ${url}`);
@@ -79,9 +83,13 @@ const COLLECTION_SPECS = [
   {
     name: 'food_addons',
     folder: 'food/addons',
+    // Real documents nest image/images under draft{} and published{} (approval workflow),
+    // not at the top level — confirmed via live data inspection, not just the model file.
     fields: [
-      { path: 'image', kind: 'string' },
-      { path: 'images', kind: 'stringArray' },
+      { path: 'draft.image', kind: 'string' },
+      { path: 'draft.images', kind: 'stringArray' },
+      { path: 'published.image', kind: 'string' },
+      { path: 'published.images', kind: 'stringArray' },
     ],
   },
   {
@@ -127,21 +135,23 @@ const COLLECTION_SPECS = [
   {
     name: 'food_delivery_partner_submissions',
     folder: 'food/delivery-partner-submissions',
+    // Confirmed via live data inspection — all fields live under snapshot{}, not top-level.
     fields: [
-      { path: 'profilePhoto', kind: 'string' },
-      { path: 'aadharPhoto', kind: 'string' },
-      { path: 'panPhoto', kind: 'string' },
-      { path: 'drivingLicensePhoto', kind: 'string' },
-      { path: 'vehicleImage', kind: 'string' },
-      { path: 'upiQrCode', kind: 'string' },
+      { path: 'snapshot.profilePhoto', kind: 'string' },
+      { path: 'snapshot.aadharPhoto', kind: 'string' },
+      { path: 'snapshot.panPhoto', kind: 'string' },
+      { path: 'snapshot.drivingLicensePhoto', kind: 'string' },
+      { path: 'snapshot.vehicleImage', kind: 'string' },
+      { path: 'snapshot.upiQrCode', kind: 'string' },
       // driverVehicles is Mixed here — handled defensively, not via strict subFields.
-      { path: 'driverVehicles', kind: 'mixedDriverVehicles' },
+      { path: 'snapshot.driverVehicles', kind: 'mixedDriverVehicles' },
     ],
   },
   {
     name: 'food_delivery_withdrawals',
     folder: 'food/delivery-withdrawals',
-    fields: [{ path: 'paymentProof', kind: 'string' }],
+    // Confirmed via live data inspection — actual field is upiQrCode, not paymentProof.
+    fields: [{ path: 'upiQrCode', kind: 'string' }],
   },
   {
     name: 'food_explore_icons',
@@ -198,7 +208,7 @@ const COLLECTION_SPECS = [
 const stats = { scanned: 0, migrated: 0, failed: 0, skipped: 0 };
 
 async function migrateStringField(doc, collection, fieldPath, folder) {
-  const value = doc[fieldPath];
+  const value = getPath(doc, fieldPath);
   if (!isCloudinaryUrl(value)) return null;
   stats.scanned += 1;
   if (DRY_RUN) {
@@ -215,7 +225,7 @@ async function migrateStringField(doc, collection, fieldPath, folder) {
 }
 
 async function migrateStringArrayField(doc, collection, fieldPath, folder) {
-  const arr = doc[fieldPath];
+  const arr = getPath(doc, fieldPath);
   if (!Array.isArray(arr) || arr.length === 0) return null;
   let changed = false;
   const newArr = [];
@@ -244,7 +254,7 @@ async function migrateStringArrayField(doc, collection, fieldPath, folder) {
 }
 
 async function migrateNestedUrlObjectField(doc, collection, fieldPath, folder) {
-  const obj = doc[fieldPath];
+  const obj = getPath(doc, fieldPath);
   if (!obj || typeof obj !== 'object' || !isCloudinaryUrl(obj.url)) return null;
   stats.scanned += 1;
   if (DRY_RUN) {
@@ -291,7 +301,7 @@ async function migrateSubdocArrayField(doc, collection, fieldPath, folder, subFi
 
 /** driverVehicles on the submission model is Mixed — walk it defensively without assuming shape. */
 async function migrateMixedDriverVehicles(doc, collection, fieldPath, folder) {
-  const value = doc[fieldPath];
+  const value = getPath(doc, fieldPath);
   if (!Array.isArray(value) || value.length === 0) return null;
   const KNOWN_SUBFIELDS = ['vehiclePhoto', 'rcPhoto', 'insurancePhoto', 'fitnessPhoto', 'pollutionPhoto', 'permitPhoto'];
   let changed = false;
