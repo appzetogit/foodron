@@ -20,6 +20,33 @@ const formatCurrency = (amount) => {
   return `\u20B9${numericAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+function SpeedCell({ speed, minOrders }) {
+  const orders = speed?.orders || 0
+  if (!speed?.qualified) {
+    return (
+      <div className="flex flex-col">
+        <span className="text-xs text-slate-400">Needs {Math.max(0, minOrders - orders)} more orders</span>
+        <span className="text-[11px] text-slate-400">{orders}/{minOrders} counted</span>
+      </div>
+    )
+  }
+  const badge =
+    speed.badge === "top"
+      ? { text: `#${speed.rank} Fastest`, cls: "bg-amber-100 text-amber-800" }
+      : speed.badge === "fast"
+        ? { text: "Fast", cls: "bg-emerald-100 text-emerald-700" }
+        : null
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-semibold text-slate-800">{speed.avgMinutes} min avg</span>
+      <div className="flex items-center gap-2">
+        {badge && <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badge.cls}`}>{badge.text}</span>}
+        <span className="text-[11px] text-slate-500">{orders} orders</span>
+      </div>
+    </div>
+  )
+}
+
 export default function DeliverymanList() {
   const navigate = useNavigate()
   const { user: authUser } = useAuth()
@@ -73,6 +100,9 @@ export default function DeliverymanList() {
   const [searchQuery, setSearchQuery] = useState("")
   const [zoneId, setZoneId] = useState("")
   const [serviceAreaId, setServiceAreaId] = useState("")
+  const [sortBy, setSortBy] = useState("")
+  const [qualifiedOnly, setQualifiedOnly] = useState(false)
+  const [speedMeta, setSpeedMeta] = useState({ minOrders: 10, days: 30 })
   const [zones, setZones] = useState([])
   const [serviceAreas, setServiceAreas] = useState([])
   const [page, setPage] = useState(1)
@@ -99,6 +129,7 @@ export default function DeliverymanList() {
     contact: true,
     zone: true,
     totalOrders: true,
+    speed: true,
     pocketBalance: true,
     cashInHand: true,
     remainingCashLimit: true,
@@ -124,6 +155,8 @@ export default function DeliverymanList() {
       if (nextSearch.trim()) {
         params.search = nextSearch.trim()
       }
+      if (sortBy) params.sortBy = sortBy
+      if (qualifiedOnly) params.qualifiedOnly = true
       if (zoneId) {
         params.zoneId = zoneId
         if (serviceAreaId) params.serviceAreaId = serviceAreaId
@@ -144,6 +177,7 @@ export default function DeliverymanList() {
         const data = partnersResponse.value.data.data || {}
         const partners = data.deliveryPartners || []
         const pager = data.pagination || {}
+        if (data.speedMeta) setSpeedMeta(data.speedMeta)
         setPagination({
           page: Number(pager.page) || nextPage,
           limit: Number(pager.limit) || PAGE_SIZE,
@@ -203,7 +237,7 @@ export default function DeliverymanList() {
     } finally {
       if (seq === fetchSeqRef.current) setLoading(false)
     }
-  }, [page, searchQuery, zoneId, serviceAreaId])
+  }, [page, searchQuery, zoneId, serviceAreaId, sortBy, qualifiedOnly])
 
   // One fetch path only — avoids mount + search double-call.
   useEffect(() => {
@@ -214,7 +248,7 @@ export default function DeliverymanList() {
     return () => clearTimeout(timer)
     // fetchDeliverymen closes over page/search/zoneId/serviceAreaId; depend on those primitives only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, searchQuery, zoneId, serviceAreaId])
+  }, [page, searchQuery, zoneId, serviceAreaId, sortBy, qualifiedOnly])
 
   useEffect(() => {
     adminAPI.getZones({ limit: 1000, isActive: true, view: "summary" })
@@ -304,6 +338,7 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
       contact: true,
       zone: true,
       totalOrders: true,
+      speed: true,
       pocketBalance: true,
       cashInHand: true,
       remainingCashLimit: true,
@@ -318,6 +353,7 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
     contact: "Contact",
     zone: "Zone",
     totalOrders: "Total Orders",
+    speed: "Delivery Speed",
     pocketBalance: "Pocket Balance",
     cashInHand: "Cash In Hand",
     remainingCashLimit: "Remaining Cash Limit",
@@ -523,6 +559,27 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
                 ))}
               </select>
 
+              <select
+                value={sortBy}
+                onChange={(e) => { setSortBy(e.target.value); setPage(1) }}
+                className="px-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-white"
+                title={`Speed = average pickup-to-delivered time, last ${speedMeta.days || "all"} days`}
+              >
+                <option value="">Sort: Newest</option>
+                <option value="fastest">Fastest delivery first</option>
+                <option value="slowest">Slowest delivery first</option>
+              </select>
+
+              <label className="flex items-center gap-2 text-sm text-slate-700 whitespace-nowrap cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={qualifiedOnly}
+                  onChange={(e) => { setQualifiedOnly(e.target.checked); setPage(1) }}
+                  className="w-4 h-4"
+                />
+                {speedMeta.minOrders}+ orders only
+              </label>
+
               {zoneId && serviceAreas.length > 0 && (
                 <select
                   value={serviceAreaId}
@@ -634,6 +691,9 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
                         </div>
                       </th>
                     )}
+                    {visibleColumns.speed && (
+                      <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Delivery Speed</th>
+                    )}
                     {visibleColumns.pocketBalance && (
                       <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
                         <div className="flex items-center gap-2">
@@ -738,6 +798,11 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
                         {visibleColumns.totalOrders && (
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className="text-sm text-slate-700">{dm.totalOrders || 0}</span>
+                          </td>
+                        )}
+                        {visibleColumns.speed && (
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <SpeedCell speed={dm.speed} minOrders={speedMeta.minOrders} />
                           </td>
                         )}
                         {visibleColumns.pocketBalance && (

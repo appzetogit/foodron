@@ -533,6 +533,8 @@ orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ restaurantId: 1, orderStatus: 1, createdAt: -1 });
 orderSchema.index({ 'dispatch.deliveryPartnerId': 1, orderStatus: 1 });
 orderSchema.index({ 'dispatch.status': 1, orderStatus: 1 });
+// Delivery-speed stats scan delivered orders in a date window.
+orderSchema.index({ orderStatus: 1, 'deliveryState.deliveredAt': 1 });
 orderSchema.index({ 'payment.status': 1, createdAt: -1 });
 orderSchema.index({ 'payment.method': 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1, scheduledAt: 1 });

@@ -560,7 +560,10 @@ export default function AddDeliveryman() {
     else if (!isValidLocationValue(details.state)) next.state = "State can contain letters only"
 
     if (!details.zoneId) next.zoneId = "Zone is required"
-    if (!details.serviceAreaId) next.serviceAreaId = "Service area is required"
+    // Required only when the chosen zone actually has service areas.
+    if (!details.serviceAreaId && details.zoneId && !serviceAreasLoading && serviceAreas.length > 0) {
+      next.serviceAreaId = "Service area is required"
+    }
 
     if (details.vehicles.length === 0) next.vehicles = "Please add at least one vehicle"
 
@@ -960,7 +963,12 @@ export default function AddDeliveryman() {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Service area <span className="text-red-500">*</span>
+                      Service area{" "}
+                      {serviceAreas.length > 0 ? (
+                        <span className="text-red-500">*</span>
+                      ) : (
+                        <span className="text-xs font-normal text-slate-400">(optional)</span>
+                      )}
                     </label>
                     <select
                       value={details.serviceAreaId || ""}
@@ -975,7 +983,9 @@ export default function AddDeliveryman() {
                           ? "Select a zone first"
                           : serviceAreasLoading
                             ? "Loading service areas..."
-                            : "Select a service area"}
+                            : serviceAreas.length === 0
+                              ? "No service areas in this zone"
+                              : "Select a service area"}
                       </option>
                       {serviceAreas.map((s) => {
                         const id = String(s?._id || s?.id || "")

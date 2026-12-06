@@ -97,6 +97,7 @@ import {
 } from './foodVariant.service.js';
 import { notifyCategoryStatusChange } from './categoryStatusNotification.service.js';
 import { getCache, setCache } from '../../../../utils/cacheManager.js';
+import { getPartnerSpeedStats, sortIdsBySpeed } from './deliverySpeed.service.js';
 import {
     buildDashboardStatsCacheKey,
     DASHBOARD_STATS_CACHE_TTL_MS,
@@ -4172,6 +4173,7 @@ export async function updateRestaurantById(id, body = {}) {
 
     if (body.estimatedDeliveryTime !== undefined) {
         doc.estimatedDeliveryTime = toStr(body.estimatedDeliveryTime);
+        if (!doc.estimatedDeliveryTime) throw new ValidationError('Estimated delivery time is required');
     }
     if (body.estimatedDeliveryTimeMinutes !== undefined) {
         const minutes = toFiniteNumber(body.estimatedDeliveryTimeMinutes);
@@ -5656,6 +5658,10 @@ export async function createRestaurantByAdmin(body, performer = null) {
     const ownerNormalized = normalizeRestaurantPhone(body.ownerPhone);
     const primaryNormalized = normalizeRestaurantPhone(body.primaryContactNumber || body.ownerPhone);
 
+    if (!toStr(body.estimatedDeliveryTime)) {
+        throw new ValidationError('Estimated delivery time is required');
+    }
+
     const doc = {
         restaurantName: toStr(body.restaurantName) || toStr(body.name),
         ownerName: toStr(body.ownerName),
@@ -6847,16 +6853,29 @@ export async function getDeliveryPartners(query) {
     const pageNum = Math.max(1, Number(page) || 1);
     const skip = (pageNum - 1) * limitNum;
 
-    const [list, total] = await Promise.all([
-        FoodDeliveryPartner.find(filter)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limitNum)
-            .populate('zoneId', 'name zoneName')
-            .populate('serviceAreaId', 'name')
-            .lean(),
-        FoodDeliveryPartner.countDocuments(filter)
-    ]);
+    const speed = await getPartnerSpeedStats(query.speedDays === undefined ? 30 : query.speedDays);
+    const sortBy = query.sortBy === 'fastest' || query.sortBy === 'slowest' ? query.sortBy : '';
+    const qualifiedOnly = String(query.qualifiedOnly) === 'true';
+    const populatePartner = (q) => q.populate('zoneId', 'name zoneName').populate('serviceAreaId', 'name').lean();
+
+    let list;
+    let total;
+    if (sortBy || qualifiedOnly) {
+        // Speed is computed, so rank ids in memory (ids only) and load just the requested page.
+        let ids = (await FoodDeliveryPartner.find(filter).select('_id').lean()).map((p) => p._id);
+        if (qualifiedOnly) ids = ids.filter((id) => speed.map.get(String(id))?.qualified);
+        if (sortBy) ids = sortIdsBySpeed(ids, speed.map, sortBy);
+        total = ids.length;
+        const pageIds = ids.slice(skip, skip + limitNum);
+        const docs = await populatePartner(FoodDeliveryPartner.find({ _id: { $in: pageIds } }));
+        const byId = new Map(docs.map((d) => [String(d._id), d]));
+        list = pageIds.map((id) => byId.get(String(id))).filter(Boolean);
+    } else {
+        [list, total] = await Promise.all([
+            populatePartner(FoodDeliveryPartner.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limitNum)),
+            FoodDeliveryPartner.countDocuments(filter)
+        ]);
+    }
 
     const partnerIds = list.map(p => p._id);
     const orderCountsAgg = await FoodOrder.aggregate([
@@ -6895,11 +6914,22 @@ export async function getDeliveryPartners(query) {
             isActive: doc.isActive !== false,
             profilePhoto: doc.profilePhoto || null,
             profileImage: doc.profilePhoto ? { url: doc.profilePhoto } : null,
-            totalOrders: countsMap.get(doc._id.toString()) || 0
+            totalOrders: countsMap.get(doc._id.toString()) || 0,
+            speed: (() => {
+                const s = speed.map.get(String(doc._id));
+                return {
+                    orders: s?.orders || 0,
+                    avgMinutes: s?.avgMinutes ?? null,
+                    qualified: !!s?.qualified,
+                    rank: s?.rank ?? null,
+                    badge: s?.badge ?? null,
+                };
+            })()
         };
     });
 
     return {
+        speedMeta: { minOrders: speed.minOrders, days: speed.days, qualifiedCount: speed.qualifiedCount },
         deliveryPartners,
         pagination: {
             page: pageNum,

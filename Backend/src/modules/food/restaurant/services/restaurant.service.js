@@ -1317,6 +1317,10 @@ export const registerRestaurant = async (payload, files, authUserId) => {
     }
     const estimatedDeliveryTimeText = String(estimatedDeliveryTime || '').trim();
     const estimatedDeliveryTimeMinutes = parseEstimatedDeliveryMinutes(estimatedDeliveryTimeText);
+    // Required at final submit; per-step draft saves may still omit it.
+    if (isFinalizeOnboarding && !estimatedDeliveryTimeText && !existingRestaurant?.estimatedDeliveryTime) {
+        throw new ValidationError('Estimated delivery time is required');
+    }
 
     try {
         const latNum = toFiniteNumber(latitude);
@@ -2110,6 +2114,7 @@ export const updateRestaurantProfile = async (restaurantId, body = {}) => {
     }
     if (body.estimatedDeliveryTime !== undefined) {
         const estimatedDeliveryTimeText = String(body.estimatedDeliveryTime || '').trim();
+        if (!estimatedDeliveryTimeText) throw new ValidationError('Estimated delivery time is required');
         update.estimatedDeliveryTime = estimatedDeliveryTimeText;
         update.estimatedDeliveryTimeMinutes = parseEstimatedDeliveryMinutes(estimatedDeliveryTimeText) ?? undefined;
     }
