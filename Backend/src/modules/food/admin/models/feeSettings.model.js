@@ -99,6 +99,8 @@ const feeSettingsSchema = new mongoose.Schema(
         platformFee: { type: Number, min: 0 },
         packagingFee: { type: Number, min: 0 },
         gstRate: { type: Number, min: 0, max: 100 },
+        /** GST deducted from restaurant's net payout (after commission), separate from customer-facing gstRate. */
+        payoutGstRate: { type: Number, min: 0, max: 100, default: 0 },
         mixedOrderDistanceLimit: { type: Number, min: 0, default: 2 },
         mixedOrderAngleLimit: { type: Number, min: 0, default: 35 },
         /** Global Quick Delivery control + knobs. Missing/undefined ⇒ treat enabled as false. */

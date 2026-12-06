@@ -745,10 +745,12 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                 const subtotal = Number(order.subtotal ?? order.totalItemAmount ?? 0);
                 const packagingFeeAmt = Number(order.packagingFee ?? 0);
                 const gross = subtotal + packagingFeeAmt;
-                if (commission <= 0 && commissionPct <= 0 && restaurantDeliveryFee <= 0) return null;
+                const restaurantGstOnPayout = Number(order.restaurantGstOnPayout ?? order.pricing?.restaurantGstOnPayout ?? 0);
+                const restaurantGstRate = Number(order.restaurantGstRate ?? order.pricing?.restaurantGstRate ?? 0);
+                if (commission <= 0 && commissionPct <= 0 && restaurantDeliveryFee <= 0 && restaurantGstOnPayout <= 0) return null;
                 const netPayable = Math.max(
                   0,
-                  gross - commission - restaurantDeliveryFee - restaurantDiscountShare
+                  gross - commission - restaurantDeliveryFee - restaurantDiscountShare - restaurantGstOnPayout
                 );
                 return (
                   <div className="pt-2 mt-2 border-t border-dashed border-slate-200 space-y-2">
@@ -782,6 +784,19 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                       <div className="flex justify-between text-sm items-center">
                         <span className="text-slate-600">Discounts <span className="text-[10px] text-slate-400 font-normal">(borne by restaurant)</span></span>
                         <span className="font-medium text-amber-600">-₹{restaurantDiscountShare.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {restaurantGstOnPayout > 0 && (
+                      <div className="flex justify-between text-sm items-center">
+                        <span className="text-slate-600 flex items-center gap-1">
+                          GST on Payout
+                          {restaurantGstRate > 0 && (
+                            <span className="text-[10px] text-slate-400 font-normal">
+                              ({restaurantGstRate}% of net earning after commission)
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-medium text-amber-600">-₹{restaurantGstOnPayout.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="pt-2 border-t border-slate-200 bg-blue-50 -mx-2 px-2 py-2 rounded-md">

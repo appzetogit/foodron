@@ -100,6 +100,17 @@ export async function createInitialTransaction(order) {
     }
 
     restaurantNet = Math.max(0, restaurantNet - restaurantDiscountShare);
+
+    // Restaurant payout GST: admin-configured %, applied to restaurantNet AFTER
+    // commission/delivery-fee/discount-share deductions (client requirement).
+    // Stored separately so it can be shown as its own line item, not silently
+    // folded into restaurantShare.
+    const feeSettingsForPayoutGst = await loadActiveFeeSettings();
+    const payoutGstRate = Number(feeSettingsForPayoutGst?.payoutGstRate || 0) || 0;
+    const restaurantGstOnPayout =
+        payoutGstRate > 0 ? Math.round(restaurantNet * (payoutGstRate / 100) * 100) / 100 : 0;
+    restaurantNet = Math.max(0, restaurantNet - restaurantGstOnPayout);
+
     const quickDeliveryFee = Number(order.pricing?.quickDeliveryFee || 0) || 0;
     const quickPlatformShare = Number(order.pricing?.quickPlatformShare || 0) || 0;
     const quickRiderBonus = Number(order.pricing?.quickRiderBonus || 0) || 0;
@@ -217,6 +228,8 @@ export async function createInitialTransaction(order) {
             riderShare,
             platformNetProfit,
             taxAmount: order.pricing?.tax || 0,
+            restaurantGstOnPayout,
+            restaurantGstRate: payoutGstRate,
             adminDiscountShare,
             restaurantDiscountShare,
             discountAdminBearPercentage,
@@ -495,6 +508,8 @@ export async function applyRefundToTransaction(
         Math.round((Number(amounts.restaurantCommission) || 0) * remainRatio * 100) / 100;
     amounts.taxAmount =
         Math.round((Number(amounts.taxAmount) || 0) * remainRatio * 100) / 100;
+    amounts.restaurantGstOnPayout =
+        Math.round((Number(amounts.restaurantGstOnPayout) || 0) * remainRatio * 100) / 100;
     amounts.adminDiscountShare =
         Math.round((Number(amounts.adminDiscountShare) || 0) * remainRatio * 100) / 100;
     amounts.restaurantDiscountShare =

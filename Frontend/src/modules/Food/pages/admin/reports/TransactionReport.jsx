@@ -40,6 +40,7 @@ export default function TransactionReport() {
     refundedTransaction: 0,
     adminEarning: 0,
     restaurantEarning: 0,
+    restaurantGstOnPayout: 0,
     deliverymanOrderEarning: 0,
     deliverymanAddonEarning: 0,
     deliverymanEarning: 0
@@ -481,6 +482,12 @@ export default function TransactionReport() {
                 </div>
                 <p className="text-base font-bold text-green-600">{formatCurrency(summary.restaurantEarning)}</p>
               </div>
+              {Number(summary.restaurantGstOnPayout || 0) > 0 && (
+                <p className="mt-1.5 text-[11px] text-slate-600">
+                  Includes GST on payout deducted:{' '}
+                  <span className="font-semibold text-amber-700">{formatFullCurrency(Number(summary.restaurantGstOnPayout || 0))}</span>
+                </p>
+              )}
             </div>
 
             {/* Menu discount funding */}
@@ -630,8 +637,9 @@ export default function TransactionReport() {
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '4.5%' }}>Platform Fee</th>
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '4.5%' }}>Packaging Fee</th>
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '6%' }}>Order Amount</th>
-                  <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '6%' }}>Restaurant Earning</th>
-                  <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '6%' }}>Admin Earning</th>
+                  <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '5.5%' }}>Restaurant Earning</th>
+                  <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '5%' }}>GST on Payout</th>
+                  <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '5.5%' }}>Admin Earning</th>
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '6%' }}>Order Status</th>
                   <th className="px-1.5 py-1 text-left text-[8px] font-bold text-slate-700 uppercase tracking-wider" style={{ width: '6%' }}>Payment Status</th>
                 </tr>
@@ -639,7 +647,7 @@ export default function TransactionReport() {
               <tbody className="bg-white divide-y divide-slate-100">
                 {filteredTransactions.length === 0 ? (
                   <tr>
-                    <td colSpan={18} className="px-6 py-20 text-center">
+                    <td colSpan={19} className="px-6 py-20 text-center">
                       <div className="flex flex-col items-center justify-center">
                         <p className="text-lg font-semibold text-slate-700 mb-1">No Data Found</p>
                         <p className="text-sm text-slate-500">No transactions match your search</p>
@@ -712,6 +720,9 @@ export default function TransactionReport() {
                         </td>
                         <td className="px-1.5 py-1">
                           <span className="text-[10px] font-medium text-green-700">{formatFullCurrency(transaction.restaurantEarning || 0)}</span>
+                        </td>
+                        <td className="px-1.5 py-1">
+                          <span className="text-[10px] font-medium text-amber-700">{formatFullCurrency(transaction.restaurantGstOnPayout || 0)}</span>
                         </td>
                         <td className="px-1.5 py-1">
                           <span className="text-[10px] font-medium text-slate-900">{formatFullCurrency(transaction.adminEarning || 0)}</span>

@@ -669,6 +669,15 @@ async function buildRestaurantNewOrderSocketPayload(orderDoc, fssaiWarning = nul
     0,
     subtotal + tax + packagingFee + quickRestaurantShare - discount,
   );
+  // GST on restaurant payout: admin-configured %, applied to (subtotal + packaging − commission),
+  // same base used at transaction-creation time — shown here so it's visible in the first popup.
+  const feeSettingsForGst = await FoodFeeSettings.findOne({ isActive: { $ne: false } })
+    .sort({ createdAt: -1 })
+    .lean();
+  const payoutGstRate = Number(feeSettingsForGst?.payoutGstRate || 0) || 0;
+  const restaurantNetBeforeGst = Math.max(0, subtotal + packagingFee - restaurantCommission);
+  const restaurantGstOnPayout =
+    payoutGstRate > 0 ? Math.round(restaurantNetBeforeGst * (payoutGstRate / 100) * 100) / 100 : 0;
 
   return {
     _id: o._id,
@@ -699,6 +708,8 @@ async function buildRestaurantNewOrderSocketPayload(orderDoc, fssaiWarning = nul
       restaurantCommission,
       restaurantCommissionPercentage,
       restaurantBill,
+      restaurantGstOnPayout,
+      payoutGstRate,
     },
     restaurantBill,
     total: restaurantBill,
@@ -707,6 +718,8 @@ async function buildRestaurantNewOrderSocketPayload(orderDoc, fssaiWarning = nul
     quickSharePcts,
     restaurantCommission,
     restaurantCommissionPercentage,
+    restaurantGstOnPayout,
+    payoutGstRate,
     isFoodQuickDelivery: isQuick,
     payment: o.payment
       ? { method: o.payment.method, status: o.payment.status }

@@ -1003,9 +1003,16 @@ const computeRestaurantBreakdown = (orderLike, visibleItemsFallback) => {
         : Number(((commission / subtotal) * 100).toFixed(1))
       : 0;
 
-  const restaurantEarning = Math.max(0, subtotal + packagingFee + quickShare - commission);
+  // GST on payout — server-computed (transaction/socket payload), shown as its own deduction.
+  const gstOnPayout = Math.max(
+    0,
+    Number(pricing.restaurantGstOnPayout) || Number(orderLike.restaurantGstOnPayout) || 0
+  );
+  const gstRate = Math.max(0, Number(pricing.payoutGstRate) || Number(orderLike.payoutGstRate) || 0);
 
-  return { subtotal, packagingFee, quickShare, quickSharePct, commission, commissionPct, restaurantEarning };
+  const restaurantEarning = Math.max(0, subtotal + packagingFee + quickShare - commission - gstOnPayout);
+
+  return { subtotal, packagingFee, quickShare, quickSharePct, commission, commissionPct, gstOnPayout, gstRate, restaurantEarning };
 };
 
 const buildIncomingOrderQueueEntry = (source = {}) => {
@@ -1516,6 +1523,21 @@ const IncomingOrderCard = memo(function IncomingOrderCard({
                   </span>
                   <span className="text-xs font-bold text-red-600">
                     -₹{breakdown.commission.toFixed(2)}
+                  </span>
+                </div>
+              )}
+              {breakdown.gstOnPayout > 0 && (
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-xs font-bold text-red-600">
+                    GST on Payout
+                    {breakdown.gstRate > 0 && (
+                      <span className="text-[10px] font-medium text-red-400 ml-1">
+                        ({breakdown.gstRate}%)
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-xs font-bold text-red-600">
+                    -₹{breakdown.gstOnPayout.toFixed(2)}
                   </span>
                 </div>
               )}

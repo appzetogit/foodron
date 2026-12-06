@@ -796,6 +796,22 @@ export default function OrderDetails({ orderId: propOrderId, isSidebar = false, 
                     <span className="text-gray-900">+{formatMoney(orderData.earningBreakdown.quickShare)}</span>
                   </div>
                 )}
+                {Number(orderData.earningBreakdown.gstOnPayout) > 0 && (
+                  <div className="flex justify-between py-0.5 text-red-700">
+                    <span>
+                      GST on payout
+                      {Number(orderData.earningBreakdown.gstRate) > 0
+                        ? ` (${orderData.earningBreakdown.gstRate}%)`
+                        : ""}
+                    </span>
+                    <span>{formatDiscount(orderData.earningBreakdown.gstOnPayout)}</span>
+                  </div>
+                )}
+                {orderData.earningBreakdown.isRetroactiveGstDisplay && (
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    This order was placed before GST-on-payout started — shown here for your records only, your earning above was not reduced.
+                  </p>
+                )}
                 {Number(orderData.earningBreakdown.adjustment) !== 0 && (
                   <div className="flex justify-between py-0.5">
                     <span className="text-gray-600">Refund / rounding adjustment</span>

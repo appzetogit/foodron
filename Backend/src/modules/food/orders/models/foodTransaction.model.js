@@ -121,6 +121,9 @@ const foodTransactionSchema = new mongoose.Schema({
         riderShare: { type: Number, required: true, min: 0 },
         platformNetProfit: { type: Number, required: true, min: 0 },
         taxAmount: { type: Number, default: 0, min: 0 },
+        /** GST deducted from restaurant's net payout (post-commission), per admin payoutGstRate. Snapshot of amount + rate used. */
+        restaurantGstOnPayout: { type: Number, default: 0, min: 0 },
+        restaurantGstRate: { type: Number, default: 0, min: 0, max: 100 },
         adminDiscountShare: { type: Number, default: 0, min: 0 },
         restaurantDiscountShare: { type: Number, default: 0, min: 0 },
         discountAdminBearPercentage: { type: Number, default: 0, min: 0, max: 100 },

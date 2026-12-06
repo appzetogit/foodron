@@ -662,7 +662,11 @@ export const generateOrderInvoice = async (order, options = {}) => {
       0,
       subtotal + packagingFee + (!isQuickOrder ? quickRestaurantShare : 0),
     )
-    const restaurantEarning = Math.max(0, restaurantOrderTotal - restaurantCommission)
+    const restaurantGstOnPayout = toNumber(
+      order.restaurantGstOnPayout ??
+      order.pricing?.restaurantGstOnPayout
+    )
+    const restaurantEarning = Math.max(0, restaurantOrderTotal - restaurantCommission - restaurantGstOnPayout)
 
     const quickDeliveryFee = toNumber(order.quickDeliveryFee ?? order.pricing?.quickDeliveryFee)
     // Food "quick delivery" surcharge only — not used on pure QC orders.
@@ -934,6 +938,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
     if (isAdminInvoice) {
       if (restaurantCommission > 0) summaryRows.push(["Restaurant Commission", formatMoney(restaurantCommission)])
       if (platformFee > 0) summaryRows.push(["Platform Fee (to Admin)", formatMoney(platformFee)])
+      if (restaurantGstOnPayout > 0) summaryRows.push(["GST on Restaurant Payout", formatMoney(restaurantGstOnPayout)])
       summaryRows.push([isQuickOrder ? "Store Earning" : "Restaurant Earning", formatMoney(restaurantEarning)])
     }
     if (!isCustomerInvoice && !isAdminInvoice) {
@@ -943,6 +948,7 @@ export const generateOrderInvoice = async (order, options = {}) => {
       }
       if (restaurantCommission > 0) summaryRows.push(["Commission", `- ${formatMoney(restaurantCommission)}`])
       summaryRows.push(["Order Total", formatMoney(restaurantOrderTotal)])
+      if (restaurantGstOnPayout > 0) summaryRows.push(["GST on Payout", `- ${formatMoney(restaurantGstOnPayout)}`])
       summaryRows.push([isQuickOrder ? "Store Earning" : "Restaurant Earning", formatMoney(restaurantEarning)])
     }
     doc.setFontSize(8.5)

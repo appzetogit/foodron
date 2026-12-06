@@ -127,6 +127,7 @@ export default function RestaurantReport() {
       { key: "totalOrderAmount", label: "Total Order Amount" },
       { key: "totalDiscountGiven", label: "Total Discount Given" },
       { key: "totalAdminCommission", label: "Total Admin Commission" },
+      { key: "totalRestaurantGstOnPayout", label: "Total GST on Payout" },
       { key: "totalVATTAX", label: "Total VAT/TAX" },
       { key: "averageRatings", label: "Average Ratings" },
       { key: "zoneName", label: "Zone" },
@@ -142,6 +143,7 @@ export default function RestaurantReport() {
         totalOrderAmount: restaurant.totalOrderAmount || "\u20B90.00",
         totalDiscountGiven: restaurant.totalDiscountGiven || "\u20B90.00",
         totalAdminCommission: restaurant.totalAdminCommission || "\u20B90.00",
+        totalRestaurantGstOnPayout: restaurant.totalRestaurantGstOnPayout || "\u20B90.00",
         totalVATTAX: restaurant.totalVATTAX || "\u20B90.00",
         averageRatings: rating === 0 ? "0 (0 reviews)" : `${rating.toFixed(1)} (${reviews} reviews)`,
         zoneName: restaurant.zoneName || "N/A",
@@ -434,6 +436,12 @@ export default function RestaurantReport() {
                   </th>
                   <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
                     <div className="flex items-center gap-1">
+                      <span>Total GST on Payout</span>
+                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </div>
+                  </th>
+                  <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
+                    <div className="flex items-center gap-1">
                       <span>Total VAT/TAX</span>
                       <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </div>
@@ -449,7 +457,7 @@ export default function RestaurantReport() {
               <tbody className="bg-white divide-y divide-slate-100">
                 {filteredRestaurants.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="px-6 py-20 text-center">
+                    <td colSpan={13} className="px-6 py-20 text-center">
                       <div className="flex flex-col items-center justify-center">
                         <p className="text-lg font-semibold text-slate-700 mb-1">No Data Found</p>
                         <p className="text-sm text-slate-500">No restaurants match your search</p>
@@ -512,6 +520,9 @@ export default function RestaurantReport() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm text-green-600 font-medium">{restaurant.restaurantEarning}</span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm text-amber-700">{restaurant.totalRestaurantGstOnPayout}</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm text-slate-700">{restaurant.totalVATTAX}</span>

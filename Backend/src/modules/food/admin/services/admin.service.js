@@ -1309,6 +1309,9 @@ const mapTransactionReportRow = (tx) => {
         adminEarning: Number(tx.amounts?.platformNetProfit || 0) || 0,
         discountedAmount: Math.max(0, subtotal - totalDiscount),
         vatTax: tx.amounts?.taxAmount || pricing.tax || 0,
+        // GST deducted from restaurant's payout (post-commission), separate from customer-facing vatTax.
+        restaurantGstOnPayout: Number(tx.amounts?.restaurantGstOnPayout || 0) || 0,
+        restaurantGstRate: Number(tx.amounts?.restaurantGstRate || 0) || 0,
         deliveryCharge: pricing.deliveryFee || 0,
         platformFee,
         packagingFee,
@@ -1388,6 +1391,20 @@ const buildTransactionReportSummaryPipeline = () => ([
                             ]
                         },
                         { $ifNull: ['$amounts.restaurantShare', 0] },
+                        0
+                    ]
+                }
+            },
+            restaurantGstOnPayout: {
+                $sum: {
+                    $cond: [
+                        {
+                            $or: [
+                                { $in: ['$status', ['captured', 'settled']] },
+                                { $eq: ['$order.orderStatus', 'delivered'] }
+                            ]
+                        },
+                        { $ifNull: ['$amounts.restaurantGstOnPayout', 0] },
                         0
                     ]
                 }
@@ -1547,6 +1564,7 @@ export async function getTransactionReport(query = {}) {
         refundedTransaction: Number(summaryDoc.refundedTransaction || 0),
         adminEarning: Number(summaryDoc.adminEarning || 0),
         restaurantEarning: Number(summaryDoc.restaurantEarning || 0),
+        restaurantGstOnPayout: Number(summaryDoc.restaurantGstOnPayout || 0),
         menuDiscountTotal: Number(summaryDoc.menuDiscountTotal || 0),
         menuDiscountAdminBorne: Number(summaryDoc.menuDiscountAdminBorne || 0),
         menuDiscountRestaurantBorne: Number(summaryDoc.menuDiscountRestaurantBorne || 0),
@@ -1794,6 +1812,7 @@ export async function getRestaurantReport(query = {}) {
                     txRestaurantCommission: { $sum: { $ifNull: ['$amounts.restaurantCommission', 0] } },
                     txAdminDiscountShare:  { $sum: { $ifNull: ['$amounts.adminDiscountShare', 0] } },
                     txRestDiscountShare:   { $sum: { $ifNull: ['$amounts.restaurantDiscountShare', 0] } },
+                    txRestaurantGstOnPayout: { $sum: { $ifNull: ['$amounts.restaurantGstOnPayout', 0] } },
                     txQuickRestaurantShareRealized: {
                         $sum: {
                             $cond: [
@@ -1838,6 +1857,7 @@ export async function getRestaurantReport(query = {}) {
                 txRestaurantCommission: Number(x.txRestaurantCommission || 0),
                 txAdminDiscountShare: Number(x.txAdminDiscountShare || 0),
                 txRestDiscountShare: Number(x.txRestDiscountShare || 0),
+                txRestaurantGstOnPayout: Number(x.txRestaurantGstOnPayout || 0),
                 txQuickRestaurantShareRealized: Number(x.txQuickRestaurantShareRealized || 0),
                 txCount: Number(x.txCount || 0),
             }
@@ -1913,6 +1933,7 @@ export async function getRestaurantReport(query = {}) {
             totalItemAmount: formatCurrency(o.totalItemAmount),
             totalRestaurantCommission: formatCurrency(restaurantCommissionForDisplay),
             restaurantEarning: formatCurrency(Math.max(0, restaurantEarning)),
+            totalRestaurantGstOnPayout: formatCurrency(tx?.txRestaurantGstOnPayout || 0),
             totalVATTAX: formatCurrency(o.totalVATTAX),
             averageRatings: Number(restaurant.rating || 0),
             reviews: Number(restaurant.totalRatings || 0),
@@ -3075,6 +3096,8 @@ export async function upsertFeeSettings(body) {
 
         if (body.gstRate === null) $unset.gstRate = 1;
         else if (body.gstRate !== undefined) $set.gstRate = body.gstRate;
+        if (body.payoutGstRate === null) $unset.payoutGstRate = 1;
+        else if (body.payoutGstRate !== undefined) $set.payoutGstRate = body.payoutGstRate;
         if (body.mixedOrderDistanceLimit !== undefined) $set.mixedOrderDistanceLimit = body.mixedOrderDistanceLimit;
         if (body.mixedOrderAngleLimit !== undefined) $set.mixedOrderAngleLimit = body.mixedOrderAngleLimit;
         if (body.quickDelivery !== undefined) {
@@ -3116,6 +3139,7 @@ export async function upsertFeeSettings(body) {
     if (body.platformFee !== undefined && body.platformFee !== null) payload.platformFee = body.platformFee;
     if (body.packagingFee !== undefined && body.packagingFee !== null) payload.packagingFee = body.packagingFee;
     if (body.gstRate !== undefined && body.gstRate !== null) payload.gstRate = body.gstRate;
+    if (body.payoutGstRate !== undefined && body.payoutGstRate !== null) payload.payoutGstRate = body.payoutGstRate;
     if (body.mixedOrderDistanceLimit !== undefined) payload.mixedOrderDistanceLimit = body.mixedOrderDistanceLimit;
     if (body.mixedOrderAngleLimit !== undefined) payload.mixedOrderAngleLimit = body.mixedOrderAngleLimit;
     if (body.quickDelivery !== undefined) {
@@ -3673,6 +3697,7 @@ export async function getRestaurantAnalytics(restaurantId) {
                                     }
                                 },
                                 restaurantEarning: { $sum: { $ifNull: ['$amounts.restaurantShare', 0] } },
+                                restaurantGstOnPayout: { $sum: { $ifNull: ['$amounts.restaurantGstOnPayout', 0] } },
                                 subtotal: {
                                     $sum: {
                                         $ifNull: ['$pricing.subtotal', { $ifNull: ['$order.pricing.subtotal', 0] }]
@@ -3812,6 +3837,7 @@ export async function getRestaurantAnalytics(restaurantId) {
         total: totalRevenue,
         currency: 'INR',
         restaurantShare: restaurantEarning,
+        restaurantGstOnPayout: Number(lifetimeTx.restaurantGstOnPayout || 0),
         riderShare: Number(lifetimeTx.riderShare || 0),
         platformNetProfit: Number(lifetimeTx.platformNetProfit || 0),
     };
@@ -3895,6 +3921,7 @@ function buildSingleOrderPosAnalytics(order, restaurant, tx) {
         total: totalRevenue,
         currency: 'INR',
         restaurantShare: restaurantEarning,
+        restaurantGstOnPayout: Number(tx?.amounts?.restaurantGstOnPayout || 0),
         riderShare: Number(tx?.amounts?.riderShare || 0),
         platformNetProfit: Number(tx?.amounts?.platformNetProfit || 0),
     };

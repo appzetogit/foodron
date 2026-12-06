@@ -16,6 +16,7 @@ export default function FeeSettings() {
     platformFee: "",
     packagingFee: "",
     gstRate: "",
+    payoutGstRate: "",
     quickDelivery: {
       enabled: false,
       charge: 30,
@@ -48,6 +49,7 @@ export default function FeeSettings() {
       platformFee: src?.platformFee ?? "",
       packagingFee: src?.packagingFee ?? "",
       gstRate: src?.gstRate ?? "",
+      payoutGstRate: src?.payoutGstRate ?? "",
       quickDelivery: {
         ...defaultQuickDeliveryBusiness(),
         enabled: qd.enabled === true,
@@ -171,6 +173,7 @@ export default function FeeSettings() {
           platformFee: "",
           packagingFee: "",
           gstRate: "",
+          payoutGstRate: "",
           quickDelivery: defaultQuickDeliveryBusiness(),
         })
       }
@@ -214,6 +217,7 @@ export default function FeeSettings() {
         platformFee: settingsToSave.platformFee === "" ? undefined : Number(settingsToSave.platformFee),
         packagingFee: settingsToSave.packagingFee === "" ? undefined : Number(settingsToSave.packagingFee),
         gstRate: settingsToSave.gstRate === "" ? undefined : Number(settingsToSave.gstRate),
+        payoutGstRate: settingsToSave.payoutGstRate === "" ? undefined : Number(settingsToSave.payoutGstRate),
         // Business fields only — server preserves / defaults engineering internals
         quickDelivery: {
           enabled: qd.enabled === true,
@@ -812,6 +816,26 @@ export default function FeeSettings() {
                   />
                   <p className="text-xs text-slate-500">
                     GST percentage applied on order subtotal
+                  </p>
+                </div>
+
+                {/* Restaurant Payout GST Rate */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Restaurant Payout GST Rate (%)
+                  </label>
+                  <input
+                    type="number"
+                    value={feeSettings.payoutGstRate}
+                    onChange={(e) => setFeeSettings({ ...feeSettings, payoutGstRate: e.target.value })}
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all"
+                    placeholder="0"
+                  />
+                  <p className="text-xs text-slate-500">
+                    GST deducted from restaurant's earning (after commission), separate from customer-facing GST above
                   </p>
                 </div>
               </div>

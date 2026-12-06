@@ -23,6 +23,9 @@ export default function NewOrderNotification({ order, onClose, onViewOrder }) {
     return Number(order.total) || 0;
   })();
 
+  const restaurantGstOnPayout =
+    Number(order.pricing?.restaurantGstOnPayout ?? order.restaurantGstOnPayout) || 0;
+
   const handleViewOrder = () => {
     if (onViewOrder) {
       onViewOrder(order);
@@ -79,6 +82,16 @@ export default function NewOrderNotification({ order, onClose, onViewOrder }) {
                   ₹{restaurantBill.toFixed(2)}
                 </span>
               </div>
+
+              {/* Payout GST (deducted from restaurant earning, not from customer bill above) */}
+              {restaurantGstOnPayout > 0 && (
+                <div className="flex items-center justify-between px-4 text-xs text-gray-500">
+                  <span>GST on payout (deducted from your earning)</span>
+                  <span className="font-semibold text-gray-700">
+                    ₹{restaurantGstOnPayout.toFixed(2)}
+                  </span>
+                </div>
+              )}
 
               {/* Items */}
               <div>
