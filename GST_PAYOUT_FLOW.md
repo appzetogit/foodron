@@ -17,21 +17,43 @@ gstOnPayout   = round(restaurantNet × payoutGstRate / 100)
 restaurantShare = restaurantNet − gstOnPayout        // what the restaurant actually gets paid
 ```
 
+Example (matches the numbers you'll see on screen): subtotal ₹200, packaging ₹20 → restaurantNet before GST = ₹220.
+Commission 15% of ₹200 = ₹30 → restaurantNet = ₹190. GST 10% of **₹190** (not of ₹200 — it's applied
+*after* commission, by design) = ₹19. Final restaurant earning = ₹190 − ₹19 = **₹171**.
+
 `gstOnPayout` is **never silently folded into a smaller `restaurantShare` with no visibility** — it is always exposed as its own field so the app can show it as a line item, not just a smaller total.
 
 Quick-commerce (`quick`) orders are unaffected — payout GST only applies to the food-earning path (`restaurantShare`), not the seller-share path (`sellerShare`) used by quick orders.
+
+### 1.1 Fixed: field now exists from order-creation, not just settlement (2026-12-06)
+
+Previously, `restaurantGstOnPayout` / `payoutGstRate` were computed **only** inside
+`foodTransaction.service.js`'s `createInitialTransaction`, which runs when the order's
+settlement ledger entry is created — a separate, later step from the order itself. Every
+screen that read `order.pricing.restaurantGstOnPayout` directly (incoming-order popup,
+admin order-detail modal, printed invoices) saw it as missing/0 and either hid the GST
+row entirely or showed an overstated "net payable" that didn't match the actual (correct)
+settled payout.
+
+`calculateOrder` (`Backend/src/modules/food/orders/services/order.service.js`) now computes
+the same formula at order-creation time and stores it on `order.pricing.restaurantGstOnPayout`
+/ `order.pricing.payoutGstRate`, so the order and its later settlement transaction always
+agree — no screen depends on the transaction existing yet to show the correct figure.
+
+This does **not** change the math (§1's formula is unchanged) — it only makes the
+already-correct number visible everywhere, from the moment the order is placed.
 
 ## 2. Where to read it
 
 | Field | Where | Meaning |
 |---|---|---|
-| `restaurantGstOnPayout` | New-order socket payload `pricing.restaurantGstOnPayout` (and top-level) | GST amount for this order, computed live when the order lands — show in the **first incoming-order popup** |
-| `payoutGstRate` | Same payload, `pricing.payoutGstRate` (and top-level) | Rate used, for the `(X%)` label next to the amount |
-| `earningBreakdown.gstOnPayout` / `.gstRate` | `GET` order detail (restaurant order view/history) | Same figure, sourced from the settled `FoodTransaction`, for the "how your earning is calculated" breakdown |
-| `earningBreakdown.isRetroactiveGstDisplay` | Same response | `true` only for orders placed **before** this feature existed — see §4. When `true`, do **not** subtract `gstOnPayout` from the restaurant's earning total shown elsewhere in the screen; it is informational only |
+| `restaurantGstOnPayout` | `order.pricing.restaurantGstOnPayout` — present from the moment the order is created (new-order socket payload, admin order-detail API, printed invoice, everywhere `order.pricing` is read) | GST amount for this order, computed at order-creation time — show in the **first incoming-order popup** and the admin order-detail modal |
+| `payoutGstRate` | `order.pricing.payoutGstRate` | Rate used, for the `(X%)` label next to the amount |
+| `earningBreakdown.gstOnPayout` / `.gstRate` | `GET` order detail (restaurant order view/history) | Same figure, sourced from the settled `FoodTransaction`, for the "how your earning is calculated" breakdown — matches `order.pricing.restaurantGstOnPayout` for any order created after 2026-12-06 (see §1.1) |
+| `earningBreakdown.isRetroactiveGstDisplay` | Same response | `true` only for orders placed **before** this feature existed at all (§4) — distinct from orders placed between the feature's original launch and the §1.1 fix, which DO have a real `gstOnPayout` deduction, just weren't showing it on every screen. When `true`, do **not** subtract `gstOnPayout` from the restaurant's earning total shown elsewhere in the screen; it is informational only |
 | `earningBreakdown.netEarning` | Same response | Final restaurant earning for the order — already net of GST when `isRetroactiveGstDisplay` is `false`/absent |
 
-If `restaurantGstOnPayout` / `gstOnPayout` is `0` or absent, don't show the GST row at all (most orders, before the admin configures a rate, will be like this).
+If `restaurantGstOnPayout` / `gstOnPayout` is `0` or absent, don't show the GST row at all (most orders, before the admin configures a rate, will be like this). This is also expected — not a bug — for any order **created before the §1.1 fix was deployed**: its `order.pricing` genuinely never had the field computed, only its settlement transaction did (and only if it was created after the original feature launch).
 
 ## 3. UI placement (reference — web already does this, mirror in Flutter)
 
@@ -47,4 +69,20 @@ Orders created before this feature existed got a **safe, display-only backfill**
 
 ## 5. Admin side (web only)
 
-Admin Fee Settings has a new field "Restaurant Payout GST Rate (%)" next to the existing customer-facing GST Rate. Transaction Report, Restaurant Report, and the admin order-detail billing breakdown all show the new GST-on-payout figures alongside existing commission/earning numbers — no Flutter equivalent needed unless an admin mobile app is ever built.
+Admin Fee Settings has a new field "Restaurant Payout GST Rate (%)" next to the existing customer-facing GST Rate. The following now show the GST-on-payout figures alongside existing commission/earning numbers (no Flutter equivalent needed unless an admin mobile app is ever built):
+
+- Transaction Report (summary card + per-row column)
+- Restaurant Report ("Total GST on Payout" column)
+- Admin order-detail billing breakdown (`ViewOrderDialog`) — "GST on Payout" row + corrected "Net Payable to Restaurant"
+- Admin dashboard — new "Restaurant Payout GST" stat card (period total, separate from the pre-existing customer-facing "GST" card which is tax collected on the customer's bill, not this)
+- Admin POS restaurant analytics ("Financial Breakdown" panel)
+- Restaurant Hub Finance — Payouts tab ("Cycle GST on payout" card) and Invoices tab (summary grid + per-order line)
+- Printed invoices (admin copy)
+
+## 6. Verifying the fix
+
+To confirm `restaurantGstOnPayout` is populating correctly end-to-end, place **one fresh order** after the §1.1 deploy date (any order created before that date will correctly show no GST, per §2) and check:
+
+1. Restaurant's incoming-order popup shows a "GST on Payout" line immediately (no page refresh / later re-fetch needed).
+2. Admin → Orders → that order's view dialog shows the same "GST on Payout" row and a "Net Payable to Restaurant" that matches `gross − commission − GST` (not `gross − commission` alone).
+3. Once delivered/settled, the restaurant's Order Details "how your earning is calculated" breakdown shows the identical GST amount — it should never differ from what the popup/admin-view showed at order-creation time.
