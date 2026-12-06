@@ -634,7 +634,7 @@ export default function AddonsList() {
                   className="text-sm"
                   disabled={(formMode === "create" ? !canCreate : !canEdit) || submittingAction}
                 />
-                <p className="text-xs text-slate-500">PNG, JPG, WEBP up to 5MB</p>
+                <p className="text-xs text-slate-500">PNG, JPG, WEBP up to 25MB</p>
               </div>
             </div>
             <div>

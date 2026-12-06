@@ -445,8 +445,8 @@ export default function EditFoodPage() {
 
   const handleImageUpload = async (field, file) => {
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size too large. Max 5MB allowed.")
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error("Image size too large. Max 25MB allowed.")
         return
       }
       

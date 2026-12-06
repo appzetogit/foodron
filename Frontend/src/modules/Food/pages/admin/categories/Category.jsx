@@ -316,8 +316,8 @@ export default function Category() {
       toast.error("Invalid file type. Please upload PNG, JPG, JPEG, or WEBP.")
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File size exceeds 5MB limit.")
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("File size exceeds 25MB limit.")
       return
     }
 

@@ -151,8 +151,8 @@ export default function EditOwner() {
 
   const handlePhotoSelect = (file) => {
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size too large. Max 5MB allowed.")
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error("Image size too large. Max 25MB allowed.")
         return
       }
       setProfileImageFile(file)

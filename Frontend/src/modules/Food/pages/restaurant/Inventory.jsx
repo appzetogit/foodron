@@ -1140,8 +1140,8 @@ export default function Inventory() {
       e.target.value = ""
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be under 5MB.")
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("Image must be under 25MB.")
       e.target.value = ""
       return
     }
@@ -2013,7 +2013,7 @@ export default function Inventory() {
             {addonImageFile ? "Image selected successfully" : "Tap to choose 1 image from your device"}
           </span>
         </button>
-        <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP, HEIC up to 5MB.</p>
+        <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP, HEIC up to 25MB.</p>
       </div>
       <div className="flex items-center gap-3">
         <button

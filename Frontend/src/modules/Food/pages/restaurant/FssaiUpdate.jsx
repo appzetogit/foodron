@@ -49,8 +49,8 @@ export default function FssaiUpdate() {
 
   const handleFileSelect = (file) => {
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size too large. Max 5MB allowed.")
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error("Image size too large. Max 25MB allowed.")
         return
       }
       setUploadedFile(file)
@@ -230,7 +230,7 @@ export default function FssaiUpdate() {
                   Upload your FSSAI license
                 </p>
                 <p className="text-xs text-gray-500">
-                  jpeg, png, or pdf (up to 5MB)
+                  jpeg, png, or pdf (up to 25MB)
                 </p>
               </>
             )}

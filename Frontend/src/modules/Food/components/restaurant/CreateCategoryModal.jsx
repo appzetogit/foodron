@@ -71,8 +71,8 @@ export default function CreateCategoryModal({
 
   const handleImageFileChange = (file) => {
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size exceeds 5MB limit.")
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("Image size exceeds 25MB limit.")
       return
     }
     setSelectedImageFile(file)
@@ -101,8 +101,8 @@ export default function CreateCategoryModal({
     if (isPureVegRestaurant && formData.foodTypeScope !== "Veg") {
       return "Pure veg restaurants can only create veg categories"
     }
-    if (selectedImageFile && selectedImageFile.size > 5 * 1024 * 1024) {
-      return "Image size exceeds 5MB limit."
+    if (selectedImageFile && selectedImageFile.size > 25 * 1024 * 1024) {
+      return "Image size exceeds 25MB limit."
     }
     return null
   }

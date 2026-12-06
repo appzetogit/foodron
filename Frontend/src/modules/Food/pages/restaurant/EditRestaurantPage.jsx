@@ -100,8 +100,8 @@ export default function EditRestaurantPage() {
 
   const handleImageUpload = (field, file) => {
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size too large. Max 5MB allowed.")
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error("Image size too large. Max 25MB allowed.")
         return
       }
       const reader = new FileReader()
@@ -248,7 +248,7 @@ export default function EditRestaurantPage() {
                 Restaurant Logo<span className="text-red-500">*</span>
               </h2>
               <p className="text-xs md:text-sm text-gray-500 mb-4">
-                JPG, JPEG, PNG Less Than 5MB (Ratio 1:1)
+                JPG, JPEG, PNG Less Than 25MB (Ratio 1:1)
               </p>
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 md:p-8 flex flex-col items-center justify-center min-h-[150px]">
                 {formData.logo ? (
@@ -297,7 +297,7 @@ export default function EditRestaurantPage() {
                 Restaurant Cover<span className="text-red-500">*</span>
               </h2>
               <p className="text-xs md:text-sm text-gray-500 mb-4">
-                JPG, JPEG, PNG Less Than 5MB (Ratio 2:1)
+                JPG, JPEG, PNG Less Than 25MB (Ratio 2:1)
               </p>
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 md:p-8 flex flex-col items-center justify-center min-h-[200px]">
                 {formData.cover ? (

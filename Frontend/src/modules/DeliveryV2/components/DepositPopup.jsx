@@ -72,8 +72,8 @@ export default function DepositPopup({ onSuccess, cashInHand = 0 }) {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("File size cannot exceed 5MB")
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error("File size cannot exceed 25MB")
         return
       }
       setProofFile(file)
@@ -551,7 +551,7 @@ export default function DepositPopup({ onSuccess, cashInHand = 0 }) {
                         <p className="text-xs font-bold text-slate-800">
                           {proofFileName ? "Replace receipt image" : "Upload transaction screenshot"}
                         </p>
-                        <p className="text-[10px] text-slate-400">JPG, PNG up to 5MB</p>
+                        <p className="text-[10px] text-slate-400">JPG, PNG up to 25MB</p>
                       </div>
                     </div>
                   </div>

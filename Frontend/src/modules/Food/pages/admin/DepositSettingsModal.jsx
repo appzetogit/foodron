@@ -209,7 +209,7 @@ export default function DepositSettingsModal({ isOpen, onClose }) {
                       <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-emerald-500 hover:bg-emerald-50 transition-colors">
                         <UploadCloud className="w-8 h-8 text-slate-400 mx-auto mb-2" />
                         <span className="text-sm font-medium text-slate-700 block">Click to upload new QR Code</span>
-                        <span className="text-xs text-slate-500 block mt-1">JPG, PNG up to 5MB</span>
+                        <span className="text-xs text-slate-500 block mt-1">JPG, PNG up to 25MB</span>
                       </div>
                       <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
                     </label>

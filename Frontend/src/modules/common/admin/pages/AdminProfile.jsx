@@ -122,10 +122,10 @@ export default function AdminProfile() {
       return;
     }
 
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    // Validate file size (max 25MB)
+    const maxSize = 25 * 1024 * 1024; // 25MB
     if (file.size > maxSize) {
-      toast.error("File size exceeds 5MB limit.");
+      toast.error("File size exceeds 25MB limit.");
       return;
     }
 
@@ -522,7 +522,7 @@ export default function AdminProfile() {
                     <p className="text-sm text-neutral-600">
                       {isEditMode ? "Click to upload" : "No profile image"}
                     </p>
-                    <p className="text-xs text-neutral-500 mt-1">PNG, JPG, WEBP (max 5MB)</p>
+                    <p className="text-xs text-neutral-500 mt-1">PNG, JPG, WEBP (max 25MB)</p>
                   </label>
                 )}
                 {isEditMode && imagePreview && (

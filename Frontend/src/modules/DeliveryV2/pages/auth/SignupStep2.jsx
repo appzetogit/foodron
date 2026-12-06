@@ -576,8 +576,8 @@ export default function SignupStep2() {
       toast.error("Please select an image file")
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size should be less than 5MB")
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("Image size should be less than 25MB")
       return
     }
 
@@ -824,7 +824,7 @@ export default function SignupStep2() {
                 <>
                   <Upload className="w-8 h-8 text-gray-400 mb-2" />
                   <p className="text-sm text-gray-500 mb-1">Upload document</p>
-                  <p className="text-xs text-gray-400">PNG, JPG up to 5MB</p>
+                  <p className="text-xs text-gray-400">PNG, JPG up to 25MB</p>
                 </>
               )}
             </div>

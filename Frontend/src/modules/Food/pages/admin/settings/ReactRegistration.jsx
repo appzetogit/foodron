@@ -117,7 +117,7 @@ export default function ReactRegistration() {
                   <div className="flex flex-col items-center justify-center pt-5 pb-6">
                     <Upload className="w-10 h-10 text-slate-400 mb-3" />
                     <p className="text-sm font-medium text-slate-700 mb-1">Upload Image</p>
-                    <p className="text-xs text-slate-500">JPG, JPEG, PNG Less Than 5MB (1200 x 750 px)</p>
+                    <p className="text-xs text-slate-500">JPG, JPEG, PNG Less Than 25MB (1200 x 750 px)</p>
                   </div>
                   <input
                     type="file"
@@ -131,7 +131,7 @@ export default function ReactRegistration() {
 
             {/* File Requirements */}
             <div className="text-xs text-slate-500 mb-6">
-              <p>JPG, JPEG, PNG Less Than 5MB (1200 x 750 px)</p>
+              <p>JPG, JPEG, PNG Less Than 25MB (1200 x 750 px)</p>
             </div>
           </div>
         )}

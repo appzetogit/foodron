@@ -481,9 +481,9 @@ export default function HubMenu() {
         toast.error(`${file.name}: Invalid file type. Please upload PNG, JPG, JPEG, WEBP, HEIC, or HEIF.`)
         return false
       }
-      const maxSize = 5 * 1024 * 1024 // 5MB
+      const maxSize = 25 * 1024 * 1024 // 25MB
       if (file.size > maxSize) {
-        toast.error(`${file.name}: File size exceeds 5MB limit.`)
+        toast.error(`${file.name}: File size exceeds 25MB limit.`)
         return false
       }
       return true
@@ -2360,7 +2360,7 @@ export default function HubMenu() {
                     <Camera className="h-5 w-5 text-gray-500" />
                     <span className="text-sm font-medium text-gray-700">Add Images</span>
                   </label>
-                  <p className="text-xs text-gray-500 mt-1">Add multiple images (PNG, JPG, WEBP - max 5MB each)</p>
+                  <p className="text-xs text-gray-500 mt-1">Add multiple images (PNG, JPG, WEBP - max 25MB each)</p>
                 </div>
               </div>
 

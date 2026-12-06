@@ -39,7 +39,7 @@ const GMAIL_TYPOS = [
 const DL_REGEX = /^[A-Z]{2}[0-9]{2}[0-9]{4}[0-9]{7}$/
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/
 const VEHICLE_REG_REGEX = /^[A-Z]{2}[0-9]{1,2}[A-Z]{1,2}[0-9]{4}$/
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024
 
 const DRAFT_STORAGE_KEY = "admin_add_driver_draft_v1"
 const IDB_NAME = "admin-add-driver-docs"
@@ -630,7 +630,7 @@ export default function AddDeliveryman() {
       return
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      toast.error("Image size should be less than 5MB")
+      toast.error("Image size should be less than 25MB")
       return
     }
     setDocuments((prev) => ({ ...prev, [key]: file }))
