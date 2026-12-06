@@ -55,7 +55,7 @@ const Footer = ({ themeColor: themeColorProp }) => {
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const res = await getWithDedupe('/food/admin/categories/public', {}, { ttl: 60 * 1000 });
+                const res = await getWithDedupe('/food/restaurant/categories/public', {}, { ttl: 60 * 1000 });
                 const cats = res?.data?.data?.categories || [];
                 const allCategories = Array.isArray(cats) ? cats : [];
                 if (allCategories.length > 0) {

@@ -370,7 +370,7 @@ export const useRestaurantNotifications = (options = {}) => {
     } catch (e) {
       // If URL parsing fails, use regex-based normalization
       // Remove /api suffix first
-      backendUrl = backendUrl.replace(/\/api\/?$/, '');
+      backendUrl = backendUrl.replace(/\/api(?:\/v\d+)?\/?$/, '');
       backendUrl = backendUrl.replace(/\/+$/, ''); // Remove trailing slashes
       
       // Normalize protocol - ensure exactly two slashes after protocol
