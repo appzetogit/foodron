@@ -31,7 +31,7 @@ import {
   LayoutGrid,
 } from "lucide-react"
 import api, { restaurantAPI } from "@food/api"
-import { getCachedSettings, getCompanyName } from "@common/utils/businessSettings"
+import { getAppLogo, getCachedSettings, getCompanyName } from "@common/utils/businessSettings"
 
 const BRAND = {
   red: "#E61B23",
@@ -86,17 +86,17 @@ const FALLBACK = {
     {
       title: "Choose Food",
       description: "Browse from top restaurants and select your favorite dishes.",
-      imageUrl: "/uploads/food/marketing-landing/step-choose-food.webp",
+      imageUrl: "",
     },
     {
       title: "Place Order",
       description: "Add to cart and confirm your order.",
-      imageUrl: "/uploads/food/marketing-landing/step-place-order.webp",
+      imageUrl: "",
     },
     {
       title: "Get It Delivered",
       description: "Relax! Your food is on the way.",
-      imageUrl: "/uploads/food/marketing-landing/step-delivery.webp",
+      imageUrl: "",
     },
   ],
   popularRestaurantsEyebrow: "Popular Restaurants",
@@ -109,21 +109,21 @@ const FALLBACK = {
       name: "Rohit Sharma",
       role: "Regular Customer",
       quote: "Super fast delivery and amazing taste! Fudron is the best!",
-      avatarUrl: "/uploads/food/marketing-landing/avatar-rohit.webp",
+      avatarUrl: "",
       rating: 5,
     },
     {
       name: "Priya Singh",
       role: "Food Lover",
       quote: "Easy to order and great offers. Highly recommended!",
-      avatarUrl: "/uploads/food/marketing-landing/avatar-priya.webp",
+      avatarUrl: "",
       rating: 5,
     },
     {
       name: "Aman Verma",
       role: "Verified User",
       quote: "My go-to app for food delivery. ❤️",
-      avatarUrl: "/uploads/food/marketing-landing/avatar-aman.webp",
+      avatarUrl: "",
       rating: 5,
     },
   ],
@@ -157,33 +157,41 @@ const mergeLandingContent = (fallback, data) => {
   return merged
 }
 
-const FudronLogo = ({ companyName = "Fudron", dark = false, size = "md" }) => (
-  <div className="flex items-center gap-2.5 select-none">
-    <div
-      className={`relative flex items-center justify-center rounded-xl text-white shadow-md ${
-        size === "sm" ? "size-8" : "size-10"
-      }`}
-      style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
-    >
-      <span className={`font-black italic leading-none ${size === "sm" ? "text-lg" : "text-xl"}`}>F</span>
-      <span className="absolute -bottom-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-white text-[8px] font-black text-[#E61B23] shadow">
-        ⚡
-      </span>
+const FudronLogo = ({ companyName = "Fudron", dark = false, size = "md" }) => {
+  const logoUrl = getAppLogo("user")
+  return (
+    <div className="flex items-center gap-2.5 select-none">
+      {logoUrl ? (
+        <img
+          src={resolveLandingAsset(logoUrl)}
+          alt={companyName}
+          className={`object-contain ${size === "sm" ? "h-8 w-8" : "h-10 w-10"}`}
+        />
+      ) : (
+        <div
+          className={`relative flex items-center justify-center rounded-xl text-white shadow-md ${
+            size === "sm" ? "size-8" : "size-10"
+          }`}
+          style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
+        >
+          <span className={`font-black italic leading-none ${size === "sm" ? "text-lg" : "text-xl"}`}>F</span>
+        </div>
+      )}
+      <div className="leading-none">
+        <span
+          className={`block font-black tracking-tight ${size === "sm" ? "text-lg" : "text-2xl"} ${
+            dark ? "text-white" : "text-[#181B24]"
+          }`}
+        >
+          {companyName}
+        </span>
+        <span className={`block text-[10px] font-bold tracking-wide ${dark ? "text-rose-400" : "text-[#E61B23]"}`}>
+          Food. Delivered. Fast.
+        </span>
+      </div>
     </div>
-    <div className="leading-none">
-      <span
-        className={`block font-black tracking-tight ${size === "sm" ? "text-lg" : "text-2xl"} ${
-          dark ? "text-white" : "text-[#181B24]"
-        }`}
-      >
-        {companyName}
-      </span>
-      <span className={`block text-[10px] font-bold tracking-wide ${dark ? "text-rose-400" : "text-[#E61B23]"}`}>
-        Food. Delivered. Fast.
-      </span>
-    </div>
-  </div>
-)
+  )
+}
 
 const Section = ({ children, className = "", id, style }) => {
   const reduceMotion = useReducedMotion()
