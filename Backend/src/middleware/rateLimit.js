@@ -177,6 +177,25 @@ export const otpVerifyRateLimiter = rateLimit({
     validate: { ip: false },
 });
 
+/** Keys by authenticated userId so each app user gets their own budget, independent of IP. */
+const userIdKey = (req) => `user:${req.user?.userId || ipKey(req)}`;
+
+/**
+ * Covers the Flutter activity-events ingestion endpoint. Clients may batch events
+ * client-side, so the ceiling stays generous enough to absorb bursts without
+ * opening the door to log-flooding abuse.
+ */
+export const userActivityEventsRateLimiter = rateLimit({
+    ...baseOptions,
+    windowMs: 60 * 1000,
+    limit: isProduction ? 90 : Math.max(90, 1000),
+    store: createStore('user-activity-events'),
+    keyGenerator: userIdKey,
+    skip: (req) => req.method === 'OPTIONS',
+    handler: buildHandler('user-activity-events', 'Too many activity events submitted. Please slow down.'),
+    validate: { ip: false },
+});
+
 /** Stricter rate limit for Google Maps proxy endpoints (Distance Matrix). */
 export const mapsRateLimiter = rateLimit({
     ...baseOptions,

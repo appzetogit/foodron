@@ -13,3 +13,39 @@ export const recordUserActivity = async ({ userId, eventType, metadata = {}, ip 
         logger?.warn?.({ err: e, eventType }, 'Failed to record user activity log');
     }
 };
+
+const KNOWN_EVENT_TYPES = new Set(FoodUserActivityLog.schema.path('eventType').enumValues);
+
+/**
+ * Client-submitted events (Flutter screen_view/app_event). Unlike recordUserActivity,
+ * this trusts no client-chosen eventType blindly — anything outside the schema enum is
+ * mapped to 'app_event' with the original string preserved, since Flutter's event names
+ * aren't backend-reviewed and a hard 400 would just drop telemetry on the floor.
+ */
+export const ingestUserActivityEvent = async ({
+    userId,
+    eventType,
+    metadata = {},
+    ip = null,
+    userAgent = null,
+    deviceId = null,
+    appVersion = null,
+    platform = null,
+}) => {
+    const requested = String(eventType || '').trim();
+    const resolvedType = KNOWN_EVENT_TYPES.has(requested) ? requested : 'app_event';
+    const resolvedMetadata = resolvedType === 'app_event' && requested !== 'app_event'
+        ? { ...metadata, rawType: requested || null }
+        : metadata;
+
+    await FoodUserActivityLog.create({
+        userId,
+        eventType: resolvedType,
+        metadata: resolvedMetadata,
+        ip,
+        userAgent,
+        deviceId,
+        appVersion,
+        platform,
+    });
+};

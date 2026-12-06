@@ -1,5 +1,6 @@
 import express from 'express';
 import { upload } from '../../../../middleware/upload.js';
+import { userActivityEventsRateLimiter } from '../../../../middleware/rateLimit.js';
 import {
     listAddressesController,
     addAddressController,
@@ -41,6 +42,7 @@ import {
     updateRoleRequestController,
     deleteRoleRequestController
 } from '../controllers/userRoleRequest.controller.js';
+import { submitUserActivityEventsController } from '../controllers/userActivity.controller.js';
 
 const router = express.Router();
 
@@ -81,5 +83,8 @@ router.patch('/addresses/:addressId/default', setDefaultAddressController);
 // Contacts Sync & Permission Status routes (Bearer USER)
 router.post('/contacts/import', importContactsController);
 router.patch('/contacts/permission-status', updatePermissionStatusController);
+
+// Activity/analytics event ingestion from the Flutter app (Bearer USER)
+router.post('/activity-events', userActivityEventsRateLimiter, submitUserActivityEventsController);
 
 export default router;
