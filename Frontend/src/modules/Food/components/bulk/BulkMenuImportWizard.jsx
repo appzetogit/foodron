@@ -356,7 +356,8 @@ export default function BulkMenuImportWizard({
             <button
               type="button"
               onClick={() => handleDownloadTemplate({}, `fudron-menu-${entity}-template.xlsx`)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600"
+              disabled={!canValidate}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 disabled:opacity-50"
             >
               <Download className="w-4 h-4" /> Download Excel template
             </button>

@@ -19,7 +19,7 @@ import {
     LIMITS
 } from './constants.js';
 import { BulkMenuImportJob } from './models/bulkMenuImportJob.model.js';
-import { buildTemplateBuffer } from './template.service.js';
+import { buildTemplateBuffer, loadTemplateContext } from './template.service.js';
 
 const UPLOAD_TMP = path.join(STAGING_ROOT, 'uploads');
 
@@ -156,7 +156,11 @@ export const downloadBulkTemplate = async (req, res, next) => {
         const isAdmin = isAdminRequest(req);
         const full = req.query?.full === '1' || req.query?.full === 'true';
 
-        const buffer = await buildTemplateBuffer(entity, { isAdmin, full });
+        // Restaurant-specific when we know the restaurant (own token, or ?restaurantId= for admin).
+        const rid = isAdmin ? req.query?.restaurantId : req.user?.userId;
+        const restaurant = mongoose.Types.ObjectId.isValid(String(rid || '')) ? await loadTemplateContext(rid) : null;
+
+        const buffer = await buildTemplateBuffer(entity, { isAdmin, full, restaurant });
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', `attachment; filename="fudron-menu-${entity}-template.xlsx"`);
         return res.send(Buffer.from(buffer));
