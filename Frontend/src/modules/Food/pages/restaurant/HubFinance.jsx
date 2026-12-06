@@ -41,6 +41,8 @@ function getOrderDeductions(order) {
     coupon: Number(b.couponDiscountRestaurantShare) || 0,
     delivery: Number(b.restaurantDeliveryFee) || 0,
     adminFunded: Number(b.adminDiscountShare) || 0,
+    gst: Number(b.gstOnPayout) || 0,
+    gstRate: Number(b.gstRate) || 0,
   }
 }
 const fmtInr = (n) =>
@@ -48,13 +50,14 @@ const fmtInr = (n) =>
 
 function OrderDeductionLine({ order }) {
   const d = getOrderDeductions(order)
-  if (!(d.discount > 0 || d.delivery > 0 || d.adminFunded > 0)) return null
+  if (!(d.discount > 0 || d.delivery > 0 || d.adminFunded > 0 || d.gst > 0)) return null
   return (
     <p className="mt-1 text-[11px] text-red-600">
       Commission {fmtInr(d.commission)}
       {d.menu > 0 ? ` · Menu discount (your share) ${fmtInr(d.menu)}` : ""}
       {d.coupon > 0 ? ` · Coupon (your share) ${fmtInr(d.coupon)}` : ""}
       {d.delivery > 0 ? ` · Delivery fee ${fmtInr(d.delivery)}` : ""}
+      {d.gst > 0 ? ` · GST on payout${d.gstRate > 0 ? ` (${d.gstRate}%)` : ""} ${fmtInr(d.gst)}` : ""}
       {d.adminFunded > 0 && (
         <span className="text-gray-500"> · Admin-funded discount {fmtInr(d.adminFunded)} (not deducted)</span>
       )}
@@ -295,7 +298,8 @@ export default function HubFinance() {
     )
     const discountShare = invoiceOrders.reduce((sum, o) => sum + getOrderDeductions(o).discount, 0)
     const deliveryFee = invoiceOrders.reduce((sum, o) => sum + getOrderDeductions(o).delivery, 0)
-    return { earnings, gross, commission, discountShare, deliveryFee, count: invoiceOrders.length }
+    const gst = invoiceOrders.reduce((sum, o) => sum + getOrderDeductions(o).gst, 0)
+    return { earnings, gross, commission, discountShare, deliveryFee, gst, count: invoiceOrders.length }
   }, [invoiceOrders])
 
   const currentCycleCommission = useMemo(() => {
@@ -305,6 +309,11 @@ export default function HubFinance() {
         sum + (order.commission || Math.max(0, Number(order.totalAmount || 0) - Number(order.payout || order.restaurantEarning || 0))),
       0,
     )
+  }, [financeData])
+
+  const currentCycleGst = useMemo(() => {
+    const cycleOrders = financeData?.currentCycle?.orders || []
+    return cycleOrders.reduce((sum, order) => sum + getOrderDeductions(order).gst, 0)
   }, [financeData])
 
   const handleViewDetails = () => {
@@ -1098,6 +1107,13 @@ export default function HubFinance() {
                   <p className="mt-1 text-xs text-gray-500">Current cycle platform commission</p>
                 </div>
                 <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Cycle GST on payout</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    ₹{currentCycleGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">Deducted from current cycle payout</p>
+                </div>
+                <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
                   <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Ad charges</p>
                   <p className={`text-2xl font-bold ${adDeductions > 0 ? "text-amber-700" : "text-gray-900"}`}>
                     {fmtMoney(adDeductions)}
@@ -1516,6 +1532,10 @@ export default function HubFinance() {
                 <div className="rounded-md bg-gray-50 p-3">
                   <p className="text-xs text-gray-600">Delivery fee (paid by you)</p>
                   <p className="text-base font-semibold text-gray-900">{fmtInr(invoiceSummary.deliveryFee)}</p>
+                </div>
+                <div className="rounded-md bg-gray-50 p-3">
+                  <p className="text-xs text-gray-600">GST on payout</p>
+                  <p className="text-base font-semibold text-red-600">{fmtInr(invoiceSummary.gst)}</p>
                 </div>
               </div>
             </div>

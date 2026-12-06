@@ -801,7 +801,7 @@ export default function OrderDetails({ orderId: propOrderId, isSidebar = false, 
                     <span>
                       GST on payout
                       {Number(orderData.earningBreakdown.gstRate) > 0
-                        ? ` (${orderData.earningBreakdown.gstRate}%)`
+                        ? ` (${orderData.earningBreakdown.gstRate}% of net earning after commission)`
                         : ""}
                     </span>
                     <span>{formatDiscount(orderData.earningBreakdown.gstOnPayout)}</span>

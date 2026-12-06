@@ -219,6 +219,7 @@ export default function AdminHome() {
   const platformFeeTotal = dashboardData?.platformFee?.total || 0
   const deliveryFeeTotal = dashboardData?.deliveryFee?.total || 0
   const gstTotal = dashboardData?.gst?.total || 0
+  const restaurantGstOnPayoutTotal = dashboardData?.restaurantGstOnPayout?.total || 0
   const totalAdminEarnings = dashboardData?.totalAdminEarnings || 0
   const quickKpis = dashboardData?.quickDelivery || {}
   const quickFeeRevenue = Number(quickKpis.feeRevenue || 0)
@@ -423,6 +424,17 @@ export default function AdminHome() {
             iconBg="bg-sky-100/80"
             iconColor="text-sky-700"
             to="/admin/food/tax-report"
+            canAccess={canAccessPath}
+          />
+          <StatCard
+            title="Restaurant Payout GST"
+            value={formatCurrency(restaurantGstOnPayoutTotal)}
+            helper={`Deducted from restaurant payouts: ${periodLabel}`}
+            icon={<Receipt className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            cardBg="bg-[#FFF7ED] border-orange-200/60 hover:border-orange-300/80"
+            iconBg="bg-orange-100/80"
+            iconColor="text-orange-700"
+            to="/admin/food/transaction-report"
             canAccess={canAccessPath}
           />
           <StatCard

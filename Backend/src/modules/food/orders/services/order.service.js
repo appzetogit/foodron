@@ -3052,6 +3052,24 @@ export async function createOrder(userId, dto) {
   const restaurantCommission =
     Math.round(commissionBase * (commissionPercentage / 100) * 100) / 100;
 
+  // Restaurant payout GST: admin-configured %, applied to the restaurant's net
+  // (subtotal + packaging − restaurant-funded delivery − commission − restaurant-borne
+  // discount share), same formula as foodTransaction.service.js's createInitialTransaction,
+  // so order.pricing and the settled transaction always agree.
+  const payoutGstRate = Math.max(0, Number(feeDoc?.payoutGstRate || 0));
+  const restaurantNetBeforeGst = Math.max(
+    0,
+    foodCommissionSubtotal +
+      Math.max(0, Number(serverPricing.packagingFee || 0)) -
+      Math.max(0, Number(serverPricing.restaurantDeliveryFee || 0)) -
+      restaurantCommission -
+      restaurantDiscountShareForCommission,
+  );
+  const restaurantGstOnPayout =
+    payoutGstRate > 0
+      ? Math.round(restaurantNetBeforeGst * (payoutGstRate / 100) * 100) / 100
+      : 0;
+
   const useExpressMixedFees =
     orderType === "mixed" && requestedDeliveryFleet === "express";
   const normalizedPricing = {
@@ -3091,6 +3109,8 @@ export async function createOrder(userId, dto) {
     menuDiscountInfo: serverPricing.menuDiscountInfo || undefined,
     restaurantCommissionPercentage: commissionPercentage,
     restaurantCommission,
+    payoutGstRate,
+    restaurantGstOnPayout,
     quickDeliveryFee: Math.max(0, Number(serverPricing.quickDeliveryFee || 0)),
     quickPlatformShare: Math.max(0, Number(serverPricing.quickPlatformShare || 0)),
     quickRiderBonus: Math.max(0, Number(serverPricing.quickRiderBonus || 0)),

@@ -641,6 +641,12 @@ export default function PointOfSale() {
                     <span className="text-sm text-[#8a94aa]">Restaurant Share</span>
                     <span className="text-base font-semibold text-green-600">{formatCurrency(analyticsData.restaurantEarning)}</span>
                   </div>
+                  {Number(paymentSummary?.restaurantGstOnPayout) > 0 && (
+                    <div className="flex justify-between items-center py-3 border-b border-[#e3e6ef]">
+                      <span className="text-sm text-[#8a94aa]">GST on Payout</span>
+                      <span className="text-base font-semibold text-amber-700">{formatCurrency(paymentSummary.restaurantGstOnPayout)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center py-3 border-b border-[#e3e6ef]">
                     <span className="text-sm text-[#8a94aa]">Restaurant Profit</span>
                     <span className="text-base font-semibold text-emerald-700">{formatCurrency(analyticsData.restaurantProfit)}</span>

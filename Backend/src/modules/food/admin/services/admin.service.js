@@ -738,6 +738,20 @@ export async function getDashboardStats(query = {}) {
                         0
                     ]
                 }
+            },
+            txRestaurantGstOnPayoutSum: {
+                $sum: {
+                    $cond: [
+                        {
+                            $or: [
+                                { $in: ['$status', ['captured', 'settled']] },
+                                { $eq: ['$order.orderStatus', 'delivered'] }
+                            ]
+                        },
+                        { $ifNull: ['$amounts.restaurantGstOnPayout', 0] },
+                        0
+                    ]
+                }
             }
         }
     });
@@ -1096,6 +1110,7 @@ export async function getDashboardStats(query = {}) {
     const txPlatformFee = Number(txTotals.txPlatformFeeSum || 0);
     const txRestaurantCommission = Number(txTotals.txRestaurantCommissionSum || 0);
     const txQuickPlatformShare = Number(txTotals.txQuickPlatformShareSum || 0);
+    const txRestaurantGstOnPayout = Number(txTotals.txRestaurantGstOnPayoutSum || 0);
 
     // Use frozen tx value as source of truth (matches report Admin Earning exactly).
     const finalTotalAdminEarnings =
@@ -1146,6 +1161,7 @@ export async function getDashboardStats(query = {}) {
         platformFee: { total: finalPlatformFeeTotal },
         deliveryFee: { total: Number(totals.deliveryFeeTotal || 0) },
         gst: { total: Number(totals.gstTotal || 0) },
+        restaurantGstOnPayout: { total: txRestaurantGstOnPayout },
         totalAdminEarnings: finalTotalAdminEarnings,
         deliveryProfit: Math.max(0, finalTotalAdminEarnings - finalPlatformFeeTotal),
         // ✅ NEW: Platform Total breakdown.
