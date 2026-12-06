@@ -37,6 +37,7 @@ const EMPTY = {
   testimonials: [],
   downloadAppHeadline: "",
   downloadAppDescription: "",
+  downloadAppImageUrl: "",
   appStoreUrl: "",
   playStoreUrl: "",
   contactPhone: "",
@@ -568,6 +569,15 @@ export default function LandingPageBuilder() {
             <Input
               value={content.downloadAppDescription}
               onChange={(e) => setContent({ ...content, downloadAppDescription: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <ImageUploadField
+              label="Banner Preview Image"
+              value={content.downloadAppImageUrl}
+              slot="downloadAppImageUrl"
+              uploading={uploading}
+              onUpload={handleUploadImage}
             />
           </div>
           <div>

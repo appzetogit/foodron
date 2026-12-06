@@ -53,6 +53,7 @@ const ALLOWED_FIELDS = [
     'testimonials',
     'downloadAppHeadline',
     'downloadAppDescription',
+    'downloadAppImageUrl',
     'appStoreUrl',
     'playStoreUrl',
     'contactPhone',
@@ -86,7 +87,8 @@ const FLAT_IMAGE_SLOTS = new Set([
     'heroImageUrl',
     'whyChooseImageUrl',
     'howItWorksLeftDecorUrl',
-    'howItWorksRightDecorUrl'
+    'howItWorksRightDecorUrl',
+    'downloadAppImageUrl'
 ]);
 const SECTION_IMAGE_SLOTS = new Set(['userSection', 'restaurantSection', 'driverSection']);
 

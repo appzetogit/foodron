@@ -175,6 +175,7 @@ const marketingLandingPageSchema = new mongoose.Schema(
 
         downloadAppHeadline: { type: String, default: 'Download Fudron App Today!' },
         downloadAppDescription: { type: String, default: 'Get exclusive offers and enjoy faster delivery.' },
+        downloadAppImageUrl: { type: String, default: '' },
         appStoreUrl: { type: String, default: 'https://apps.apple.com' },
         playStoreUrl: { type: String, default: 'https://play.google.com/store' },
 

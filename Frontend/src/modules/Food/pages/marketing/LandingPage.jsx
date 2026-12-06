@@ -124,6 +124,7 @@ const FALLBACK = {
   ],
   downloadAppHeadline: "Download Fudron App Today!",
   downloadAppDescription: "Get exclusive offers and enjoy faster delivery.",
+  downloadAppImageUrl: "",
   appStoreUrl: "https://apps.apple.com",
   playStoreUrl: "https://play.google.com/store",
   contactPhone: "+91 98765 43210",
@@ -1000,21 +1001,47 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Phone Mockup Peeking from the Side */}
+            {/* App Preview — admin-set image, or a designed fallback card */}
             <div className="relative z-10 hidden shrink-0 lg:block">
-              <div className="w-40 -rotate-6 rounded-[1.75rem] border-[6px] border-[#1B1E28] bg-white p-3 shadow-2xl">
-                <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
-                <FudronLogo companyName={companyName} size="sm" />
-                <div
-                  className="mt-3 rounded-xl p-2.5 text-left text-white shadow-md"
-                  style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
-                >
-                  <p className="text-[11px] font-black leading-tight">Flat 50% OFF</p>
-                  <p className="text-[8px] text-white/90">First order only</p>
+              {content.downloadAppImageUrl ? (
+                <div className="w-56 overflow-hidden rounded-[1.75rem] border-4 border-white/20 shadow-2xl">
+                  <img
+                    src={resolveLandingAsset(content.downloadAppImageUrl)}
+                    alt="Fudron app preview"
+                    className="h-72 w-full object-cover"
+                  />
                 </div>
-                <div className="mt-2.5 h-10 rounded-lg bg-slate-100" />
-                <div className="mt-1.5 h-10 rounded-lg bg-slate-100" />
-              </div>
+              ) : (
+                <div className="w-44 -rotate-6 rounded-[1.75rem] border-[6px] border-[#1B1E28] bg-white p-3 shadow-2xl">
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
+                  <FudronLogo companyName={companyName} size="sm" />
+                  <div
+                    className="mt-3 rounded-xl p-3 text-left text-white shadow-md"
+                    style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
+                  >
+                    <p className="text-xs font-black leading-tight">Flat 50% OFF</p>
+                    <p className="text-[9px] text-white/90">First order only</p>
+                  </div>
+                  <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-slate-50 p-2">
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-rose-100 text-[#E61B23]">
+                      <UtensilsCrossed className="size-3.5" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="h-1.5 w-16 rounded-full bg-slate-200" />
+                      <div className="h-1.5 w-10 rounded-full bg-slate-200" />
+                    </div>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-slate-50 p-2">
+                    <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-600">
+                      <Star className="size-3.5 fill-amber-500" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="h-1.5 w-14 rounded-full bg-slate-200" />
+                      <div className="h-1.5 w-12 rounded-full bg-slate-200" />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
