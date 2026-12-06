@@ -323,10 +323,10 @@ export default function LandingPage() {
   ]
 
   const socialLinks = [
-    { icon: Facebook, url: settings?.socialLinks?.facebook || "https://facebook.com", label: "Facebook" },
-    { icon: Instagram, url: settings?.socialLinks?.instagram || "https://instagram.com", label: "Instagram" },
-    { icon: Youtube, url: settings?.socialLinks?.youtube || "https://youtube.com", label: "YouTube" },
-    { icon: Twitter, url: settings?.socialLinks?.twitter || "https://twitter.com", label: "Twitter" },
+    { icon: Facebook, url: settings?.socialLinks?.facebook || "https://facebook.com", label: "Facebook", bg: "#1877F2" },
+    { icon: Instagram, url: settings?.socialLinks?.instagram || "https://instagram.com", label: "Instagram", bg: "linear-gradient(135deg, #F58529, #DD2A7B, #8134AF, #515BD4)" },
+    { icon: Youtube, url: settings?.socialLinks?.youtube || "https://youtube.com", label: "YouTube", bg: "#FF0000" },
+    { icon: Twitter, url: settings?.socialLinks?.twitter || "https://twitter.com", label: "Twitter", bg: "#000000" },
   ]
 
   const headlineParts = (() => {
@@ -1061,7 +1061,8 @@ export default function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={social.label}
-                  className="flex size-8 items-center justify-center rounded-full bg-white text-[#0F1420] transition-transform hover:scale-110"
+                  style={{ background: social.bg }}
+                  className="flex size-8 items-center justify-center rounded-full text-white shadow-sm transition-transform hover:scale-110"
                 >
                   <social.icon className="size-4" />
                 </a>
@@ -1087,13 +1088,13 @@ export default function LandingPage() {
           <div className="lg:col-span-2">
             <p className="mb-3.5 text-sm font-bold text-white">Support</p>
             <div className="flex flex-col gap-2 text-xs text-slate-300">
-              <button type="button" onClick={() => navigate("/food/user/help")} className="text-left hover:text-white">
+              <button type="button" onClick={() => scrollToSection("contact")} className="text-left hover:text-white">
                 Help Center
               </button>
-              <button type="button" onClick={() => navigate("/terms")} className="text-left hover:text-white">
+              <button type="button" onClick={() => navigate("/profile/terms")} className="text-left hover:text-white">
                 Terms & Conditions
               </button>
-              <button type="button" onClick={() => navigate("/privacy")} className="text-left hover:text-white">
+              <button type="button" onClick={() => navigate("/profile/privacy")} className="text-left hover:text-white">
                 Privacy Policy
               </button>
             </div>
@@ -1120,10 +1121,15 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-slate-400 sm:flex-row md:px-8">
-            <p>© {new Date().getFullYear()} {companyName}. All Rights Reserved.</p>
-            <p>Made with ❤️ in India 🇮🇳</p>
+        <div className="border-t border-white/10 bg-black/20">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 py-4 text-xs text-slate-400 sm:flex-row md:px-8">
+            <p>
+              © {new Date().getFullYear()}{" "}
+              <span className="font-semibold text-slate-200">{companyName}</span>. All Rights Reserved.
+            </p>
+            <p className="flex items-center gap-1.5">
+              Made with <span className="text-rose-500">❤️</span> in India <span>🇮🇳</span>
+            </p>
           </div>
         </div>
       </footer>
