@@ -4,7 +4,12 @@ import { Toaster } from 'sonner'
 import App from './app/App.jsx'
 import { isModuleAuthenticated } from './modules/Food/utils/auth.js'
 import { applyNativeShellClasses } from './shared/utils/nativeShell.js'
+import { installGlobalFileInputCompression } from './shared/utils/globalFileInputCompression.js'
 import './shared/styles/global.css'
+
+// Compresses images client-side before any <input type="file"> handler sees
+// them, so large phone/camera photos don't get uploaded raw across the app.
+installGlobalFileInputCompression()
 
 // app console
 // import eruda from 'eruda'

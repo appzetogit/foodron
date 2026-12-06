@@ -17,6 +17,11 @@ export const compressImage = async (imageFile, options = {}) => {
 
   const finalOptions = { ...defaultOptions, ...options };
 
+  // Already small enough (e.g. compressed a moment ago by another handler) — skip redundant work.
+  if (imageFile.size <= finalOptions.maxSizeMB * 1024 * 1024) {
+    return imageFile;
+  }
+
   try {
     const compressedFile = await imageCompression(imageFile, finalOptions);
     console.log(`Compressed from ${imageFile.size / 1024 / 1024}MB to ${compressedFile.size / 1024 / 1024}MB`);
