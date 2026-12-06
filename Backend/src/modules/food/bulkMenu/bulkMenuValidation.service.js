@@ -12,6 +12,8 @@ import {
     prepareRestaurantFoodDoc
 } from '../restaurant/services/restaurantFood.service.js';
 import { findDuplicateAddonByName } from '../restaurant/services/restaurantAddon.service.js';
+import { listRestaurantCategories } from '../restaurant/services/restaurantCategory.service.js';
+import { suggestNames } from './nameSuggest.js';
 import { validateAddonCreateDto } from '../restaurant/validators/addon.validator.js';
 import { BulkMenuImportJob } from './models/bulkMenuImportJob.model.js';
 import { readMenuWorkbook } from './excelParser.js';
@@ -179,6 +181,16 @@ export async function validateBulkPackage({ filePath, fileName, entity, scope })
             }
         };
 
+        // Names this restaurant can really use (same visibility rules as the template's Categories sheet).
+        let categoryNames = null;
+        const getCategoryNames = async () => {
+            if (!categoryNames) {
+                const { categories } = await listRestaurantCategories(String(scope.restaurantId), { compact: 'true', limit: 1000 });
+                categoryNames = (categories || []).map((c) => c.name).filter(Boolean);
+            }
+            return categoryNames;
+        };
+
         // ---- foods
         const caches = { categoryCache: new Map(), subCategoryCache: new Map(), slotCache: new Map() };
         let existingKeys = null;
@@ -215,7 +227,17 @@ export async function validateBulkPackage({ filePath, fileName, entity, scope })
                 let { code, message } = toRowError(err);
                 if (code === ERROR.CATEGORY_NOT_FOUND) {
                     const diagnosed = await diagnoseMissingCategory(scope.restaurantId, item.parsed.body);
-                    if (diagnosed) ({ code, message } = diagnosed);
+                    if (diagnosed) {
+                        ({ code, message } = diagnosed);
+                    } else {
+                        const asked = item.parsed.body.categoryName || item.parsed.body.categoryId;
+                        const near = item.parsed.body.categoryName ? suggestNames(item.parsed.body.categoryName, await getCategoryNames()) : [];
+                        message = `Category "${asked}" was not found for this restaurant.${
+                            near.length ? ` Did you mean ${near.map((n) => `"${n}"`).join(', ')}?` : ' Use a name from the Categories sheet of the template.'
+                        }`;
+                    }
+                } else if (code === ERROR.SUBCATEGORY_NOT_FOUND || code === ERROR.SUBCATEGORY_REQUIRED) {
+                    message = `${message}. Use a subcategory listed for this category in the Categories sheet of the template.`;
                 }
                 failRow(result, code, message);
                 continue;
