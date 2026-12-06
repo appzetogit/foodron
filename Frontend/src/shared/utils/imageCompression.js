@@ -23,9 +23,21 @@ export const compressImage = async (imageFile, options = {}) => {
   }
 
   try {
-    const compressedFile = await imageCompression(imageFile, finalOptions);
-    console.log(`Compressed from ${imageFile.size / 1024 / 1024}MB to ${compressedFile.size / 1024 / 1024}MB`);
-    return compressedFile;
+    const compressedBlob = await imageCompression(imageFile, finalOptions);
+    console.log(`Compressed from ${imageFile.size / 1024 / 1024}MB to ${compressedBlob.size / 1024 / 1024}MB`);
+    // browser-image-compression can return a plain Blob (not a File) depending on
+    // browser support — DataTransferItemList.add() and some upload code require a
+    // real File, so always rewrap with the original name (new extension if format changed).
+    const originalName = imageFile.name || 'image';
+    const hasWebpExt = /\.webp$/i.test(originalName);
+    const fileName =
+      finalOptions.fileType === 'image/webp' && !hasWebpExt
+        ? originalName.replace(/\.[^.]+$/, '') + '.webp'
+        : originalName;
+    return new File([compressedBlob], fileName, {
+      type: compressedBlob.type || finalOptions.fileType,
+      lastModified: Date.now(),
+    });
   } catch (error) {
     console.error('Image compression failed:', error);
     return imageFile; // Return original if compression fails

@@ -13,7 +13,9 @@ const isCandidateImageInput = (input) => {
 
 const replaceInputFiles = (input, files) => {
   const transfer = new DataTransfer()
-  files.forEach((file) => transfer.items.add(file))
+  files.forEach((file) => {
+    if (file instanceof File) transfer.items.add(file)
+  })
   input.files = transfer.files
 }
 
@@ -50,7 +52,9 @@ export const installGlobalFileInputCompression = () => {
 
       Promise.all(
         files.map((file) =>
-          String(file.type || '').startsWith('image/') ? compressImage(file) : file
+          String(file.type || '').startsWith('image/')
+            ? compressImage(file).catch(() => file)
+            : file
         )
       ).then((compressedFiles) => {
         replaceInputFiles(input, compressedFiles)
