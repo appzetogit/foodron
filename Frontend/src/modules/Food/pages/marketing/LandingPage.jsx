@@ -18,17 +18,12 @@ import {
   Play,
   Gift,
   Check,
-  Search,
   Phone,
   Mail,
   Facebook,
   Instagram,
   Twitter,
   Youtube,
-  Pizza,
-  Sandwich,
-  Soup,
-  LayoutGrid,
 } from "lucide-react"
 import api, { restaurantAPI } from "@food/api"
 import { getAppLogo, getCachedSettings, getCompanyName } from "@common/utils/businessSettings"
@@ -39,6 +34,7 @@ const BRAND = {
   dark: "#181B24",
   navy: "#0F1420",
   blush: "#FCF7F6",
+  cream: "#FFF9F5",
 }
 
 const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/api\/v1\/?$/, "")
@@ -460,69 +456,33 @@ export default function LandingPage() {
         </AnimatePresence>
       </nav>
 
-      {/* Hero Section with Sweeping Red-Orange Wave */}
-      <header className="relative overflow-hidden bg-gradient-to-b from-[#FFF9F7] via-[#FFF6F4] to-white pt-24 pb-20 md:pt-28 md:pb-28">
-        {/* Right-side dramatic red-to-orange organic wave */}
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[56%] overflow-hidden lg:block">
-          <svg
-            viewBox="0 0 800 680"
-            preserveAspectRatio="none"
-            className="h-full w-full"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="heroWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#E11622" />
-                <stop offset="55%" stopColor="#F43020" />
-                <stop offset="100%" stopColor="#FF6B22" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M210,0 C130,130 220,250 110,410 C35,520 70,630 160,680 L800,680 L800,0 Z"
-              fill="url(#heroWaveGrad)"
-            />
-          </svg>
+      {/* Hero Section */}
+      <header className="relative overflow-hidden bg-[radial-gradient(ellipse_120%_80%_at_50%_-10%,#FFEFE8_0%,#FFF9F5_45%,#FFFFFF_100%)] pt-28 pb-24 md:pt-36 md:pb-32">
+        {/* Soft ambient glow blobs */}
+        <div className="pointer-events-none absolute -right-24 -top-24 size-[32rem] rounded-full bg-gradient-to-br from-[#FF6B22]/20 to-[#E11622]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -left-24 size-96 rounded-full bg-[#FFD9A8]/40 blur-3xl" />
 
-          {/* Delivery route pin & scooter motif on the red wave */}
-          <div className="absolute right-24 top-10 flex items-center gap-3 text-white/90">
-            <MapPin className="size-7 stroke-[2]" />
-            <div className="h-0.5 w-14 border-t-2 border-dashed border-white/70" />
-            <span className="rounded-full border border-white/50 bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-sm">
-              Express 20m
-            </span>
-          </div>
-
-          {/* Script tagline on right wave */}
-          <div className="absolute right-10 top-1/2 -translate-y-4 -rotate-6 text-right text-white/95">
-            <p className="font-serif text-2xl font-bold italic leading-tight drop-shadow-sm">
-              {content.heroTagline?.split(",")[0] || "Good Food"},
-              <br />
-              {content.heroTagline?.split(",")[1]?.trim() || "Good Mood!"}
-            </p>
-          </div>
-        </div>
-
-        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-10 px-5 md:px-8 lg:flex-row lg:gap-8">
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-14 px-5 md:px-8 lg:flex-row lg:gap-10">
           {/* Left Hero Column */}
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55 }}
-            className="flex-1 text-center lg:max-w-[50%] lg:text-left"
+            className="flex-1 text-center lg:max-w-[52%] lg:text-left"
           >
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-[#FFF3EB] px-4 py-1.5 text-xs font-bold text-[#7A3510] shadow-xs">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-white px-4 py-1.5 text-xs font-bold text-[#7A3510] shadow-sm">
               <Zap className="size-3.5 fill-amber-500 text-amber-500" />
               {content.heroBadgeText}
             </span>
 
-            <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-[#181B24] sm:text-5xl lg:text-[3.65rem]">
+            <h1 className="text-[2.6rem] font-black leading-[1.05] tracking-tight text-[#181B24] sm:text-5xl lg:text-[3.85rem]">
               {headlineParts.top}
               {headlineParts.bottom && (
                 <span className="relative mt-1 block text-[#E61B23]">
                   {headlineParts.bottom}
                   <svg
                     viewBox="0 0 320 18"
-                    className="mx-auto mt-1 h-3.5 w-60 lg:mx-0 lg:w-72"
+                    className="mx-auto mt-2 h-3.5 w-56 lg:mx-0 lg:w-72"
                     fill="none"
                     aria-hidden="true"
                   >
@@ -537,16 +497,16 @@ export default function LandingPage() {
               )}
             </h1>
 
-            <p className="mx-auto mt-4 max-w-lg text-base font-medium leading-relaxed text-slate-600 lg:mx-0 lg:text-[17px]">
+            <p className="mx-auto mt-5 max-w-lg text-base font-medium leading-relaxed text-slate-600 lg:mx-0 lg:text-lg">
               {content.heroSubheadline}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <motion.button
                 whileHover={reduceMotion ? undefined : { scale: 1.04 }}
                 whileTap={reduceMotion ? undefined : { scale: 0.97 }}
                 onClick={() => navigate("/food/user")}
-                className="inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(230,27,35,0.38)]"
+                className="inline-flex items-center gap-2.5 rounded-full px-8 py-4 text-sm font-bold text-white shadow-[0_14px_32px_rgba(230,27,35,0.4)]"
                 style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
               >
                 <UtensilsCrossed className="size-4" />
@@ -564,7 +524,7 @@ export default function LandingPage() {
                     scrollToSection("how-it-works")
                   }
                 }}
-                className="inline-flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition-colors hover:border-rose-200 hover:bg-rose-50/40"
+                className="inline-flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-800 shadow-sm transition-colors hover:border-rose-200 hover:bg-rose-50/40"
               >
                 <span className="flex size-5 items-center justify-center rounded-full bg-[#E61B23] text-white">
                   <Play className="ml-0.5 size-2.5 fill-current" />
@@ -574,21 +534,38 @@ export default function LandingPage() {
             </div>
 
             {/* Trusted by avatars */}
-            <div className="mt-8 flex items-center justify-center gap-3.5 lg:justify-start">
+            <div className="mt-9 flex items-center justify-center gap-3.5 lg:justify-start">
               <div className="flex -space-x-2.5">
-                {content.testimonials.slice(0, 3).map((t, i) => (
-                  <img
-                    key={i}
-                    src={resolveLandingAsset(t.avatarUrl)}
-                    alt={t.name}
-                    className="size-10 rounded-full border-2 border-white object-cover shadow-sm"
-                  />
-                ))}
+                {content.testimonials.slice(0, 3).map((t, i) =>
+                  t.avatarUrl ? (
+                    <img
+                      key={i}
+                      src={resolveLandingAsset(t.avatarUrl)}
+                      alt={t.name}
+                      className="size-10 rounded-full border-2 border-white object-cover shadow-sm"
+                    />
+                  ) : (
+                    <div
+                      key={i}
+                      className="flex size-10 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow-sm"
+                      style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
+                    >
+                      {t.name?.[0] || "F"}
+                    </div>
+                  )
+                )}
               </div>
               <div className="text-left leading-tight">
-                <p className="text-xs font-medium text-slate-500">Trusted by</p>
-                <p className="text-sm font-extrabold text-[#181B24]">
-                  {content.statsHighlights?.[0]?.value || "1M+"} {content.statsHighlights?.[0]?.label || "Happy Customers"}
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="size-3 fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <p className="mt-0.5 text-sm font-extrabold text-[#181B24]">
+                  {content.statsHighlights?.[0]?.value || "1M+"}{" "}
+                  <span className="font-semibold text-slate-500">
+                    {content.statsHighlights?.[0]?.label || "Happy Customers"}
+                  </span>
                 </p>
               </div>
             </div>
@@ -599,31 +576,68 @@ export default function LandingPage() {
             initial={reduceMotion ? false : { opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.15 }}
-            className="relative flex flex-1 items-center justify-center lg:justify-start"
+            className="relative flex flex-1 items-center justify-center lg:justify-end"
           >
-            <div className="relative w-full max-w-[460px] rounded-[2.25rem] bg-white/95 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.22)]">
-              <img
-                src={resolveLandingAsset(content.heroImageUrl)}
-                alt={companyName}
-                className="h-[300px] w-full rounded-[1.85rem] object-cover sm:h-[360px]"
-              />
+            <div className="absolute -z-10 size-[26rem] rounded-full bg-gradient-to-br from-[#FFD9A8] via-[#FFB199]/70 to-transparent blur-2xl sm:size-[30rem]" />
+
+            <div className="relative w-full max-w-[440px]">
+              <div className="overflow-hidden rounded-[2rem] shadow-[0_30px_70px_rgba(230,27,35,0.22)] ring-8 ring-white">
+                <img
+                  src={resolveLandingAsset(content.heroImageUrl)}
+                  alt={companyName}
+                  className="h-[320px] w-full object-cover sm:h-[380px]"
+                />
+              </div>
+
+              {/* Delivery time pill */}
+              <motion.div
+                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute -left-5 top-7 flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_32px_rgba(15,23,42,0.14)] sm:-left-8"
+              >
+                <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <Clock3 className="size-4.5" />
+                </span>
+                <div className="leading-tight">
+                  <p className="text-sm font-extrabold text-[#181B24]">20-30 min</p>
+                  <p className="text-[11px] font-semibold text-slate-500">Avg. delivery</p>
+                </div>
+              </motion.div>
+
+              {/* Rating pill */}
+              <motion.div
+                animate={reduceMotion ? undefined : { y: [0, 7, 0] }}
+                transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
+                className="absolute -right-4 bottom-8 flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_32px_rgba(15,23,42,0.14)] sm:-right-7"
+              >
+                <span className="flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+                  <Star className="size-4.5 fill-amber-400" />
+                </span>
+                <div className="leading-tight">
+                  <p className="text-sm font-extrabold text-[#181B24]">4.8 Rating</p>
+                  <p className="text-[11px] font-semibold text-slate-500">10k+ reviews</p>
+                </div>
+              </motion.div>
             </div>
           </motion.div>
         </div>
       </header>
 
       {/* Overlapping 4-Feature Strip */}
-      <Section id="features" className="relative z-20 -mt-12 px-5 md:-mt-14 md:px-8">
-        <div className="mx-auto max-w-6xl rounded-2xl border border-slate-100 bg-white px-6 py-5 shadow-[0_16px_44px_rgba(15,23,42,0.08)]">
-          <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+      <Section id="features" className="relative z-20 -mt-14 px-5 md:-mt-16 md:px-8">
+        <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-slate-100 bg-white p-2 shadow-[0_20px_54px_rgba(15,23,42,0.1)]">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {content.featureHighlights.slice(0, 4).map((item, idx) => {
               const Icon = FEATURE_ICON_MAP[item.icon] || Zap
               return (
                 <div
                   key={idx}
-                  className="flex items-center gap-3.5 py-3 sm:px-5 lg:py-1 first:lg:pl-2 last:lg:pr-2"
+                  className="flex items-center gap-3.5 rounded-2xl px-5 py-4 transition-colors hover:bg-rose-50/60"
                 >
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#E61B23]">
+                  <div
+                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+                    style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
+                  >
                     <Icon className="size-6" />
                   </div>
                   <div>
@@ -638,9 +652,8 @@ export default function LandingPage() {
       </Section>
 
       {/* Why Choose Fudron? Section */}
-      <Section id="why-choose" className="relative overflow-hidden py-16 md:py-24">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-[#FFF9F8] to-[#FFF2F0]" />
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 md:px-8 lg:grid-cols-12">
+      <Section id="why-choose" className="relative overflow-hidden py-20 md:py-28">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-5 md:px-8 lg:grid-cols-12">
           {/* Left copy */}
           <div className="lg:col-span-5">
             <div className="mb-3 flex items-center gap-2.5 text-sm font-bold text-[#E61B23]">
@@ -656,11 +669,11 @@ export default function LandingPage() {
               {content.whyChooseDescription}
             </p>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-7 space-y-3.5">
               {content.whyChoosePoints.map((point, idx) => (
-                <div key={idx} className="flex items-center gap-3">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#E61B23] text-white shadow-xs">
-                    <Check className="size-3 stroke-[3]" />
+                <div key={idx} className="flex items-center gap-3 rounded-xl bg-rose-50/60 px-4 py-3">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#E61B23] text-white shadow-xs">
+                    <Check className="size-3.5 stroke-[3]" />
                   </span>
                   <span className="text-sm font-semibold text-slate-800">{point}</span>
                 </div>
@@ -671,91 +684,52 @@ export default function LandingPage() {
               whileHover={reduceMotion ? undefined : { scale: 1.04 }}
               whileTap={reduceMotion ? undefined : { scale: 0.97 }}
               onClick={() => navigate("/food/user")}
-              className="mt-8 inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(230,27,35,0.3)]"
+              className="mt-8 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(230,27,35,0.35)]"
               style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
             >
               {content.whyChooseCtaText} <ArrowRight className="size-4" />
             </motion.button>
           </div>
 
-          {/* Right Phone Mockup + Delivery Rider + Floating Badges */}
-          <div className="relative flex flex-col items-center justify-center gap-6 sm:flex-row lg:col-span-7 lg:justify-end">
-            {/* Tilted Fudron App Phone Mockup */}
-            <div className="relative z-10 w-[250px] -rotate-3 rounded-[2.2rem] border-[6px] border-[#1B1E28] bg-white p-3 shadow-[0_25px_55px_rgba(15,23,42,0.22)]">
-              <div className="mx-auto mb-2.5 h-1.5 w-14 rounded-full bg-slate-200" />
-              <div className="mb-2.5 flex items-center justify-between">
-                <FudronLogo companyName={companyName} size="sm" />
-              </div>
-              <div className="mb-3 flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-400">
-                <Search className="size-3.5" /> Search for restaurants...
-              </div>
-              <div className="mb-3 grid grid-cols-4 gap-1.5 text-center text-[10px] font-semibold text-slate-600">
-                {[
-                  { label: "Pizza", Icon: Pizza },
-                  { label: "Burger", Icon: Sandwich },
-                  { label: "Biryani", Icon: Soup },
-                  { label: "More", Icon: LayoutGrid },
-                ].map(({ label, Icon }) => (
-                  <div key={label} className="flex flex-col items-center gap-1">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-amber-50 text-[#E61B23]">
-                      <Icon className="size-4" />
-                    </span>
-                    {label}
-                  </div>
-                ))}
-              </div>
-              <div
-                className="mb-3 rounded-xl p-3 text-white shadow-md"
-                style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
-              >
-                <p className="text-sm font-black leading-tight">Flat 50% OFF</p>
-                <p className="text-[10px] text-white/90">On Your First Order</p>
-                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#E61B23]">
-                  Order Now →
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
-                <span>Top Restaurants</span>
-                <span className="text-[#E61B23]">See All →</span>
-              </div>
-            </div>
+          {/* Right: Delivery Rider Portrait with floating stat cards */}
+          <div className="relative flex items-center justify-center lg:col-span-7">
+            <div className="absolute size-80 rounded-full bg-gradient-to-br from-rose-100 to-orange-50 sm:size-[26rem]" />
 
-            {/* Delivery Rider Portrait */}
-            <div className="relative z-10 -ml-2 sm:-ml-6">
+            <div className="relative overflow-hidden rounded-[2rem] shadow-[0_28px_60px_rgba(15,23,42,0.18)]">
               <img
                 src={resolveLandingAsset(content.whyChooseImageUrl)}
                 alt="Fudron delivery partner"
-                className="h-[340px] w-auto object-contain mix-blend-multiply sm:h-[390px]"
+                className="h-[320px] w-[260px] object-cover sm:h-[400px] sm:w-[320px]"
               />
             </div>
 
-            {/* Floating Badge: Track Your Order Live */}
+            {/* Floating Card: Track Your Order Live */}
             <motion.div
               animate={reduceMotion ? undefined : { y: [0, -7, 0] }}
               transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute left-1/2 top-4 z-20 flex -translate-x-1/4 items-center gap-2.5 rounded-xl bg-white px-4 py-2.5 shadow-[0_12px_30px_rgba(15,23,42,0.12)]"
+              className="absolute -left-2 top-6 z-20 flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_32px_rgba(15,23,42,0.14)] sm:left-0"
             >
-              <span className="flex size-8 items-center justify-center rounded-full bg-rose-50 text-[#E61B23]">
-                <MapPin className="size-4" />
+              <span className="flex size-9 items-center justify-center rounded-xl bg-rose-50 text-[#E61B23]">
+                <MapPin className="size-4.5" />
               </span>
               <div className="leading-tight">
-                <p className="text-xs font-extrabold text-[#181B24]">Track Your</p>
-                <p className="text-[11px] font-semibold text-slate-500">Order Live</p>
+                <p className="text-xs font-extrabold text-[#181B24]">Track Order</p>
+                <p className="text-[11px] font-semibold text-slate-500">Live, in real time</p>
               </div>
             </motion.div>
 
-            {/* Floating Badge: Exclusive Offers */}
+            {/* Floating Card: Exclusive Offers */}
             <motion.div
               animate={reduceMotion ? undefined : { y: [0, 8, 0] }}
               transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-              className="absolute bottom-8 left-1/2 z-20 flex -translate-x-1/3 items-center gap-2.5 rounded-xl bg-white px-4 py-2.5 shadow-[0_12px_30px_rgba(15,23,42,0.12)]"
+              className="absolute -right-2 bottom-8 z-20 flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_32px_rgba(15,23,42,0.14)] sm:right-0"
             >
-              <span className="flex size-8 items-center justify-center rounded-full bg-rose-50 text-[#E61B23]">
-                <Gift className="size-4" />
+              <span className="flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+                <Gift className="size-4.5" />
               </span>
               <div className="leading-tight">
-                <p className="text-xs font-extrabold text-[#181B24]">Exclusive</p>
-                <p className="text-[11px] font-semibold text-slate-500">Offers</p>
+                <p className="text-xs font-extrabold text-[#181B24]">Flat 50% Off</p>
+                <p className="text-[11px] font-semibold text-slate-500">On first order</p>
               </div>
             </motion.div>
           </div>
@@ -782,8 +756,8 @@ export default function LandingPage() {
           />
         )}
 
-        <div className="relative mx-auto max-w-5xl px-5 md:px-8">
-          <div className="mb-12 text-center">
+        <div className="relative mx-auto max-w-6xl px-5 md:px-8">
+          <div className="mb-14 text-center">
             <div className="mb-2 inline-flex items-center gap-3 text-sm font-bold text-[#E61B23]">
               <span className="h-0.5 w-7 bg-[#E61B23]" />
               <span>{content.howItWorksEyebrow}</span>
@@ -794,34 +768,31 @@ export default function LandingPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-3">
+          <div className="relative grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div className="absolute top-8 right-[16.5%] left-[16.5%] hidden border-t-2 border-dashed border-rose-200 md:block" />
             {content.howItWorksSteps.slice(0, 3).map((step, idx) => (
-              <div key={idx} className="relative flex items-center gap-4">
-                <div className="flex flex-1 items-center gap-3.5 rounded-2xl bg-white/80 p-4 shadow-xs backdrop-blur-xs md:bg-transparent md:p-2 md:shadow-none">
+              <div key={idx} className="relative flex flex-col items-center rounded-3xl bg-white p-7 text-center shadow-[0_10px_34px_rgba(15,23,42,0.06)]">
+                <div className="relative mb-5">
                   {step.imageUrl ? (
                     <img
                       src={resolveLandingAsset(step.imageUrl)}
                       alt={step.title}
-                      className="size-20 shrink-0 object-contain mix-blend-multiply"
+                      className="size-16 object-contain"
                     />
                   ) : (
-                    <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-[#E61B23]">
+                    <div
+                      className="flex size-16 items-center justify-center rounded-2xl text-white shadow-md"
+                      style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
+                    >
                       <UtensilsCrossed className="size-7" />
                     </div>
                   )}
-                  <div className="text-left">
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#E61B23] text-xs font-extrabold text-white">
-                        {idx + 1}
-                      </span>
-                      <h3 className="text-base font-extrabold text-[#181B24]">{step.title}</h3>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{step.description}</p>
-                  </div>
+                  <span className="absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#181B24] text-xs font-extrabold text-white">
+                    {idx + 1}
+                  </span>
                 </div>
-                {idx < 2 && (
-                  <ArrowRight className="hidden size-5 shrink-0 text-[#E61B23] md:block" />
-                )}
+                <h3 className="text-base font-extrabold text-[#181B24]">{step.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{step.description}</p>
               </div>
             ))}
           </div>
@@ -829,7 +800,7 @@ export default function LandingPage() {
       </Section>
 
       {/* Popular Restaurants / Top Picks for You */}
-      <Section id="restaurants" className="bg-white py-16 md:py-20">
+      <Section id="restaurants" className="bg-white py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -855,29 +826,11 @@ export default function LandingPage() {
             {displayRestaurants.map((r, idx) => (
               <motion.div
                 key={r._id || r.restaurantId || idx}
-                whileHover={reduceMotion ? undefined : { y: -4 }}
+                whileHover={reduceMotion ? undefined : { y: -6 }}
                 onClick={() => navigate("/food/user")}
-                className="flex w-[285px] shrink-0 cursor-pointer snap-start items-center justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-[0_8px_28px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-lg"
+                className="w-[250px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-[1.5rem] border border-slate-100 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_18px_40px_rgba(15,23,42,0.12)]"
               >
-                <div className="min-w-0 flex-1 pr-2">
-                  <div
-                    className="mb-2.5 flex size-10 items-center justify-center rounded-xl text-sm font-black text-white shadow-xs"
-                    style={{ backgroundColor: r.badgeColor || BRAND.red }}
-                  >
-                    {r.shortCode || r.restaurantName?.slice(0, 2).toUpperCase() || "FD"}
-                  </div>
-                  <h3 className="truncate text-sm font-extrabold text-[#181B24]">{r.restaurantName}</h3>
-                  <div className="mt-1 flex items-center gap-1 text-xs font-bold text-slate-700">
-                    <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                    <span>{toFiniteNumber(r.rating) > 0 ? Number(r.rating).toFixed(1) : "4.5"}</span>
-                    {r.totalRatings && <span className="font-normal text-slate-400">({r.totalRatings})</span>}
-                  </div>
-                  <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                    <Clock3 className="size-3 text-[#E61B23]" />
-                    <span>{r.estimatedDeliveryTime || "30-40 min"}</span>
-                  </div>
-                </div>
-                <div className="h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-50">
+                <div className="relative h-36 w-full overflow-hidden bg-slate-50">
                   {r.profileImage ? (
                     <img
                       src={resolveLandingAsset(r.profileImage)}
@@ -893,6 +846,22 @@ export default function LandingPage() {
                       <UtensilsCrossed className="size-8" />
                     </div>
                   )}
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-sm">
+                    <Star className="size-3 fill-amber-400 text-amber-400" />
+                    {toFiniteNumber(r.rating) > 0 ? Number(r.rating).toFixed(1) : "4.5"}
+                  </span>
+                </div>
+                <div className="p-4">
+                  <h3 className="truncate text-sm font-extrabold text-[#181B24]">{r.restaurantName}</h3>
+                  <div className="mt-1.5 flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-400">
+                      {r.totalRatings ? `${r.totalRatings} ratings` : "New"}
+                    </span>
+                    <div className="flex items-center gap-1 font-bold text-slate-600">
+                      <Clock3 className="size-3.5 text-[#E61B23]" />
+                      <span>{r.estimatedDeliveryTime || "30-40 min"}</span>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -902,7 +871,7 @@ export default function LandingPage() {
 
       {/* Testimonials / Loved by Millions */}
       {content.testimonials?.length > 0 && (
-        <Section className="bg-[#FAFAFA] py-16 md:py-20">
+        <Section className="py-20 md:py-24" style={{ backgroundColor: BRAND.blush }}>
           <div className="mx-auto max-w-7xl px-5 md:px-8">
             <div className="mb-10">
               <div className="mb-2 flex items-center gap-2.5 text-sm font-bold text-[#E61B23]">
@@ -918,9 +887,12 @@ export default function LandingPage() {
               {content.testimonials.map((t, idx) => (
                 <div
                   key={idx}
-                  className="w-[340px] shrink-0 snap-start rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_8px_26px_rgba(15,23,42,0.05)]"
+                  className="relative w-[320px] shrink-0 snap-start rounded-[1.5rem] bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)]"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <span className="absolute right-5 top-5 font-serif text-5xl font-black leading-none text-rose-100">
+                    “
+                  </span>
+                  <div className="relative flex items-center gap-3.5">
                     {t.avatarUrl ? (
                       <img
                         src={resolveLandingAsset(t.avatarUrl)}
@@ -944,7 +916,7 @@ export default function LandingPage() {
                       </div>
                     </div>
                   </div>
-                  <p className="mt-4 text-sm italic leading-relaxed text-slate-600">“{t.quote}”</p>
+                  <p className="relative mt-4 text-sm leading-relaxed text-slate-600">{t.quote}</p>
                 </div>
               ))}
             </ScrollCarousel>
@@ -956,12 +928,15 @@ export default function LandingPage() {
       <Section id="download-app" className="bg-white py-10 md:py-14">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <div
-            className="relative flex flex-col items-center justify-between gap-8 overflow-hidden rounded-2xl px-8 py-8 text-white shadow-[0_20px_50px_rgba(230,27,35,0.28)] md:flex-row md:px-12 md:py-7"
-            style={{ background: `linear-gradient(100deg, ${BRAND.red} 0%, ${BRAND.orange} 100%)` }}
+            className="relative flex flex-col items-center justify-between gap-8 overflow-hidden rounded-[2rem] px-8 py-10 text-white shadow-[0_24px_56px_rgba(230,27,35,0.3)] md:flex-row md:px-14 md:py-12"
+            style={{ background: `linear-gradient(115deg, ${BRAND.red} 0%, ${BRAND.orange} 100%)` }}
           >
+            <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-white/10" />
+            <div className="pointer-events-none absolute -bottom-20 left-1/3 size-72 rounded-full bg-white/10" />
+
             <div className="relative z-10 text-center md:text-left">
               <h2 className="text-2xl font-black tracking-tight sm:text-3xl">{content.downloadAppHeadline}</h2>
-              <p className="mt-1.5 text-sm text-white/90">{content.downloadAppDescription}</p>
+              <p className="mt-2 text-sm text-white/90">{content.downloadAppDescription}</p>
             </div>
 
             <div className="relative z-10 flex flex-wrap items-center justify-center gap-3">
@@ -995,19 +970,11 @@ export default function LandingPage() {
               )}
             </div>
 
-            {/* Tilted Mini Phone Mockup Peeking from Bottom */}
+            {/* Mini App Card Peeking from Bottom */}
             <div className="relative z-10 hidden items-center gap-4 lg:flex">
               <div className="h-0.5 w-12 bg-white/60" />
-              <div className="-mb-12 h-36 w-28 rotate-12 rounded-t-[1.5rem] border-4 border-[#181B24] bg-white p-3 text-center shadow-2xl">
-                <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-slate-200" />
-                <div
-                  className="mx-auto flex size-10 items-center justify-center rounded-xl text-white shadow"
-                  style={{ background: `linear-gradient(135deg, ${BRAND.red}, ${BRAND.orange})` }}
-                >
-                  <span className="text-lg font-black italic">F</span>
-                </div>
-                <p className="mt-1.5 text-xs font-black text-[#181B24]">{companyName}</p>
-                <p className="text-[8px] font-bold text-[#E61B23]">Food. Delivered. Fast.</p>
+              <div className="-mb-12 w-32 -rotate-3 rounded-2xl border-4 border-[#181B24] bg-white p-4 text-center shadow-2xl">
+                <FudronLogo companyName={companyName} size="sm" />
               </div>
             </div>
           </div>
