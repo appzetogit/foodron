@@ -3,7 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  FileArchive,
+  FileSpreadsheet,
   Loader2,
   RefreshCw,
   UploadCloud,
@@ -15,8 +15,8 @@ import { toast } from "sonner"
 /**
  * Shared bulk menu import wizard (admin + restaurant).
  *
- * Steps: 1 type -> 2 template -> 3 ZIP -> 4 validate -> 5 preview -> 6 import -> 7 progress -> 8 result.
- * The browser uploads ONE ZIP; everything else (images, rows) is processed server-side.
+ * Steps: 1 type -> 2 template -> 3 Excel -> 4 validate -> 5 preview -> 6 import -> 7 progress -> 8 result.
+ * The browser uploads ONE .xlsx; images are links inside it and are downloaded server-side.
  *
  * Props
  *  - api: { downloadTemplate(entity), validate(entity, file), start(jobId, body), status(jobId, params) }
@@ -197,8 +197,8 @@ export default function BulkMenuImportWizard({
 
   const pickFile = (picked) => {
     if (!picked) return
-    if (!/\.zip$/i.test(picked.name)) {
-      toast.error("Please choose a .zip file (menu.xlsx + images/)")
+    if (!/\.xlsx$/i.test(picked.name)) {
+      toast.error("Please choose an Excel file (.xlsx)")
       return
     }
     setFile(picked)
@@ -215,7 +215,7 @@ export default function BulkMenuImportWizard({
   }
 
   const handleValidate = async () => {
-    if (!file) return toast.error("Select the ZIP package first")
+    if (!file) return toast.error("Select the Excel file first")
     setValidating(true)
     setValidation(null)
     setJob(null)
@@ -333,62 +333,35 @@ export default function BulkMenuImportWizard({
           <Section>
             <StepTitle n={2}>Download the template</StepTitle>
             <p className="text-sm text-slate-600 mb-3">
-              Download a ready package (a ZIP that already has <b>menu.xlsx</b> and an empty <b>images/</b> folder). Fill
-              the workbook, put the pictures in <code>images/</code>, then zip everything again. Each row names its image
-              exactly (e.g. <code>F001.webp</code> must exist as <code>images/F001.webp</code>).
+              Download the Excel template, fill it and upload that one file. No ZIP and no images folder are needed: put
+              a full image link (<code>https://…jpg/png/webp</code>) in the <b>image</b> column and the server downloads
+              it for you.
             </p>
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs font-mono text-slate-600 mb-3 leading-relaxed">
-              fudron-menu-import.zip
-              <br />
-              &nbsp;&nbsp;├─ menu.xlsx <span className="text-slate-400">(sheets: Foods / Addons / README)</span>
-              <br />
-              &nbsp;&nbsp;└─ images/
-              <br />
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ F001.webp
-              <br />
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ A001.webp
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 mb-3 leading-relaxed">
+              <b>Variants (sizes/options) are optional.</b> For a normal item leave <code>variantName</code> and{" "}
+              <code>variantPrice</code> empty. For an item with variants write one row per variant with the{" "}
+              <b>same itemCode</b>: the first row has the item details, the other rows only need{" "}
+              <code>itemCode</code>, <code>variantName</code> and <code>variantPrice</code>.
             </div>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => handleDownloadTemplate({ format: "zip" }, "fudron-menu-import.zip")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600"
-              >
-                <Download className="w-4 h-4" /> Download blank package (.zip)
-              </button>
-              <button
-                type="button"
-                disabled={!canValidate}
-                title={canValidate ? "" : "Select a restaurant first"}
-                onClick={() => handleDownloadTemplate({ format: "zip", sample: "1" }, "fudron-menu-import-sample.zip")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-emerald-500 text-emerald-700 text-sm font-semibold hover:bg-emerald-50 disabled:opacity-50"
-              >
-                <Download className="w-4 h-4" /> Download sample package (try it)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownloadTemplate({}, `fudron-menu-${entity}-template.xlsx`)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50"
-              >
-                <Download className="w-4 h-4" /> Excel only
-              </button>
-            </div>
-            <label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-700">
+            <button
+              type="button"
+              onClick={() => handleDownloadTemplate({}, `fudron-menu-${entity}-template.xlsx`)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600"
+            >
+              <Download className="w-4 h-4" /> Download Excel template
+            </button>
+            <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
-              Include advanced columns (variants/sizes, extra images, discounts, tags, availability times…)
+              Include advanced columns (extra images, discounts, tags, availability times…)
             </label>
-            <p className="text-xs text-slate-500 mt-2">
-              The sample package contains 2 example rows with pictures (named &quot;Sample … (delete me)&quot;) using a real
-              category of this restaurant, so you can upload it straight away to see the whole flow.
-            </p>
           </Section>
 
           <Section>
-            <StepTitle n={3}>Upload the ZIP package</StepTitle>
+            <StepTitle n={3}>Upload the Excel file</StepTitle>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".zip,application/zip"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="hidden"
               onChange={(e) => pickFile(e.target.files?.[0] || null)}
             />
@@ -413,15 +386,15 @@ export default function BulkMenuImportWizard({
             >
               {file ? (
                 <div className="flex flex-col items-center gap-1 text-slate-800">
-                  <FileArchive className="w-8 h-8 text-emerald-600" />
+                  <FileSpreadsheet className="w-8 h-8 text-emerald-600" />
                   <div className="font-semibold">{file.name}</div>
                   <div className="text-xs text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} MB · click to choose a different file</div>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-1 text-slate-600">
                   <UploadCloud className="w-8 h-8 text-slate-400" />
-                  <div className="font-semibold text-slate-800">Drag &amp; drop your ZIP here, or click to browse</div>
-                  <div className="text-xs text-slate-500">Only .zip · menu.xlsx + images/ · max 150 MB</div>
+                  <div className="font-semibold text-slate-800">Drag &amp; drop your Excel file here, or click to browse</div>
+                  <div className="text-xs text-slate-500">Only .xlsx · images as links · max 10 MB</div>
                 </div>
               )}
             </div>
@@ -438,7 +411,7 @@ export default function BulkMenuImportWizard({
               {!canValidate ? (
                 <span className="text-sm text-amber-600">Step 0: select a restaurant at the top first.</span>
               ) : !file ? (
-                <span className="text-sm text-slate-500">Choose a ZIP file to enable this button.</span>
+                <span className="text-sm text-slate-500">Choose an Excel file to enable this button.</span>
               ) : null}
             </div>
             <p className="text-xs text-slate-500 mt-2">Validation only checks the file. Nothing is saved until you press Import in the next step.</p>
@@ -479,17 +452,12 @@ export default function BulkMenuImportWizard({
                 <StatCard label="Add-ons invalid" value={summary.addon.invalid} tone={summary.addon.invalid ? "red" : "slate"} />
               </>
             ) : null}
-            <StatCard label="Images found" value={summary.images.found} tone="green" />
-            <StatCard label="Images missing" value={summary.images.missing} tone={summary.images.missing ? "red" : "slate"} />
-            <StatCard label="Images invalid" value={summary.images.invalid} tone={summary.images.invalid ? "red" : "slate"} />
+            <StatCard label="Image links" value={summary.images.referenced} />
           </div>
-
-          {summary.ignoredEntries?.length ? (
-            <p className="text-xs text-slate-500 mb-3">
-              Ignored {summary.ignoredEntries.length} unexpected ZIP entr{summary.ignoredEntries.length === 1 ? "y" : "ies"}{" "}
-              (only menu.xlsx and images/ are used).
-            </p>
-          ) : null}
+          <p className="text-xs text-slate-500 mb-3">
+            Image links are downloaded while importing. If a link cannot be downloaded, only that row fails and is
+            shown in the result.
+          </p>
 
           <StepTitle n={5}>Preview</StepTitle>
           <div className="flex flex-wrap gap-2 mb-3">

@@ -1,5 +1,5 @@
 import { ERROR, LIMITS } from './constants.js';
-import { isSafeImageFileName } from './zipExtractor.js';
+import { isValidImageUrl } from './remoteImage.js';
 
 /**
  * Cell -> typed value coercion for the Foods / Addons sheets.
@@ -69,11 +69,8 @@ const parseImageNames = (imageCell, imagesCell) => {
     if (!isEmpty(imagesCell)) names.push(...toList(toText(imagesCell)));
     const unique = [...new Set(names)];
     for (const name of unique) {
-        if (!isSafeImageFileName(name)) {
-            throw new CellError(
-                ERROR.UNSAFE_IMAGE_PATH,
-                `Image "${name}" is not a plain file name. Use only the file name (e.g. F001.webp), no folders.`
-            );
+        if (!isValidImageUrl(name)) {
+            throw new CellError(ERROR.INVALID_IMAGE_URL, `Image "${name.slice(0, 80)}" is not a full link. Use a complete https:// image URL.`);
         }
     }
     if (unique.length > LIMITS.maxImagesPerRow) {
@@ -193,8 +190,8 @@ export function parseFoodRow(values = {}) {
     setIfPresent(body, 'allergies', values.allergies, (v) => toList(toText(v)));
 
     const imageFiles = collect(errors, () => parseImageNames(values.image, values.images)) || [];
-    if (imageFiles.length === 0 && !errors.some((e) => e.code === ERROR.UNSAFE_IMAGE_PATH || e.code === ERROR.TOO_MANY_IMAGES)) {
-        errors.push({ code: ERROR.IMAGE_REQUIRED, message: 'image is required (file name inside images/).' });
+    if (imageFiles.length === 0 && !errors.some((e) => e.code === ERROR.INVALID_IMAGE_URL || e.code === ERROR.TOO_MANY_IMAGES)) {
+        errors.push({ code: ERROR.IMAGE_REQUIRED, message: 'image is required (a full image link).' });
     }
 
     return {

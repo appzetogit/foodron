@@ -60,7 +60,7 @@ export default function BulkMenuImportPage() {
         </button>
         <div>
           <h1 className="text-xl font-bold text-slate-900">Bulk upload</h1>
-          <p className="text-sm text-slate-500">Import food items and add-ons from one ZIP package.</p>
+          <p className="text-sm text-slate-500">Import food items and add-ons from one Excel file.</p>
         </div>
       </div>
 

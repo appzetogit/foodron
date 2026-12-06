@@ -32,8 +32,6 @@ Object.assign(process.env, {
 const { default: mongoose } = await import('mongoose');
 const { default: express } = await import('express');
 const { default: ExcelJS } = await import('exceljs');
-const { default: JSZip } = await import('jszip');
-const { default: sharp } = await import('sharp');
 const { connectRedis, getRedisClient } = await import('../src/config/redis.js');
 const { closeBullMQConnection, initializeQueues } = await import('../src/queues/index.js');
 const { FoodItem } = await import('../src/modules/food/admin/models/food.model.js');
@@ -45,7 +43,8 @@ const { approveFoodItemController } = await import('../src/modules/food/admin/co
 const { signAccessToken } = await import('../src/core/auth/token.util.js');
 const restaurantRoutes = (await import('../src/modules/food/restaurant/routes/restaurant.routes.js')).default;
 
-const webp = await sharp({ create: { width: 16, height: 16, channels: 3, background: '#00aa55' } }).webp().toBuffer();
+// Rows reference a public image link (needs internet); the import job downloads it once per job.
+const GOOD_IMG = 'https://www.google.com/images/branding/googlelogo/1x/googlelogo_color_272x92dp.png';
 let R;
 let token;
 let server;
@@ -53,20 +52,17 @@ let base;
 let worker;
 let redis;
 
-const zipFor = async (names) => {
+const xlsxFor = async (names) => {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Foods');
     ws.addRow(['itemCode', 'name', 'categoryName', 'price', 'foodType', 'image']);
-    names.forEach((n, i) => ws.addRow([`C${i}`, n, 'Burger', 99, 'Veg', `C${i}.webp`]));
-    const zip = new JSZip();
-    zip.file('menu.xlsx', Buffer.from(await wb.xlsx.writeBuffer()));
-    names.forEach((_, i) => zip.file(`images/C${i}.webp`, webp));
-    return zip.generateAsync({ type: 'nodebuffer' });
+    names.forEach((n, i) => ws.addRow([`C${i}`, n, 'Burger', 99, 'Veg', GOOD_IMG]));
+    return Buffer.from(await wb.xlsx.writeBuffer());
 };
 const post = (url, form) => fetch(`${base}${url}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
 const validate = async (names) => {
     const form = new FormData();
-    form.append('file', new Blob([await zipFor(names)]), 'p.zip');
+    form.append('file', new Blob([await xlsxFor(names)]), 'p.xlsx');
     const res = await post('/api/v1/food/restaurant/bulk-menu/validate?entity=food', form);
     assert.equal(res.status, 200);
     return (await res.json()).data;

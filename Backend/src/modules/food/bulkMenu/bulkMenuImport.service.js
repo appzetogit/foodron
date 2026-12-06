@@ -105,8 +105,7 @@ export async function runBulkMenuImportJob(jobId) {
 
     try {
         const parsed = JSON.parse(await fsp.readFile(path.join(job.stagingDir, 'parsed.json'), 'utf8'));
-        const images = new Map(parsed.images);
-        const uploadImage = createImageUploader(images);
+        const uploadImage = createImageUploader();
         const context = await getRestaurantContext(restaurantId);
         const caches = { categoryCache: new Map(), subCategoryCache: new Map(), slotCache: new Map() };
         const foodOffset = 0;

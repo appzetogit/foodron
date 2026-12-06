@@ -7,7 +7,7 @@ import { getBullMQConnection } from '../connection.js';
 import { BULK_MENU_IMPORT_QUEUE } from '../queue.constants.js';
 import { processBulkMenuImportJob } from '../processors/bulkMenuImport.processor.js';
 
-// NOTE: the worker reads the staged ZIP contents from the local temp directory, so it must run
+// NOTE: the worker reads the staged parsed rows from the local temp directory, so it must run
 // on the same machine (or share the OS temp dir) as the API process that validated the package.
 const startBulkMenuImportWorker = () => {
     if (!config.bullmqEnabled) {

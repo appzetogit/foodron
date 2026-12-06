@@ -19,33 +19,33 @@ import {
     LIMITS
 } from './constants.js';
 import { BulkMenuImportJob } from './models/bulkMenuImportJob.model.js';
-import { buildTemplateBuffer, buildTemplatePackage } from './template.service.js';
+import { buildTemplateBuffer } from './template.service.js';
 
 const UPLOAD_TMP = path.join(STAGING_ROOT, 'uploads');
 
-const zipUpload = multer({
+const fileUpload = multer({
     storage: multer.diskStorage({
         destination: (_req, _file, cb) => fs.mkdir(UPLOAD_TMP, { recursive: true }, (err) => cb(err, UPLOAD_TMP)),
-        filename: (_req, _file, cb) => cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}.zip`)
+        filename: (_req, _file, cb) => cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}.xlsx`)
     }),
-    limits: { fileSize: LIMITS.maxZipBytes, files: 1 },
+    limits: { fileSize: LIMITS.maxWorkbookBytes, files: 1 },
     fileFilter: (_req, file, cb) => {
-        if (!/\.zip$/i.test(file.originalname || '')) {
-            return cb(new BulkImportError(ERROR.INVALID_ZIP, 'Upload a .zip package (menu.xlsx + images/).'));
+        if (!/\.xlsx$/i.test(file.originalname || '')) {
+            return cb(new BulkImportError(ERROR.INVALID_FILE, 'Upload an Excel file (.xlsx).'));
         }
         return cb(null, true);
     }
 }).single('file');
 
 /** multer wrapper that turns upload errors into clean 4xx responses. */
-export const bulkMenuZipUpload = (req, res, next) => {
-    zipUpload(req, res, (err) => {
+export const bulkMenuFileUpload = (req, res, next) => {
+    fileUpload(req, res, (err) => {
         if (!err) return next();
         if (err.code === 'LIMIT_FILE_SIZE') {
-            return sendError(res, 413, `ZIP is too large (max ${Math.round(LIMITS.maxZipBytes / 1024 / 1024)}MB).`);
+            return sendError(res, 413, `Excel file is too large (max ${Math.round(LIMITS.maxWorkbookBytes / 1024 / 1024)}MB).`);
         }
         if (err instanceof BulkImportError) return sendError(res, err.statusCode, err.message);
-        return sendError(res, 400, err.message || 'Failed to upload the ZIP.');
+        return sendError(res, 400, err.message || 'Failed to upload the Excel file.');
     });
 };
 
@@ -154,19 +154,7 @@ export const downloadBulkTemplate = async (req, res, next) => {
     try {
         const entity = parseEntity(req.query?.entity);
         const isAdmin = isAdminRequest(req);
-        const format = String(req.query?.format || 'xlsx').toLowerCase();
         const full = req.query?.full === '1' || req.query?.full === 'true';
-
-        if (format === 'zip') {
-            // Restaurant: always the authenticated restaurant. Admin: the selected one (only used to pick a real sample category).
-            const rawId = isAdmin ? req.query?.restaurantId : req.user?.userId;
-            const restaurantId = rawId && mongoose.Types.ObjectId.isValid(String(rawId)) ? String(rawId) : null;
-            const sample = req.query?.sample === '1' || req.query?.sample === 'true';
-            const buffer = await buildTemplatePackage(entity, { isAdmin, restaurantId, sample, full });
-            res.setHeader('Content-Type', 'application/zip');
-            res.setHeader('Content-Disposition', `attachment; filename="fudron-menu-import${sample ? '-sample' : ''}.zip"`);
-            return res.send(buffer);
-        }
 
         const buffer = await buildTemplateBuffer(entity, { isAdmin, full });
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -178,20 +166,20 @@ export const downloadBulkTemplate = async (req, res, next) => {
 };
 
 export const validateBulkMenu = async (req, res, next) => {
-    const zipPath = req.file?.path;
+    const filePath = req.file?.path;
     try {
         const entity = parseEntity(req.query?.entity);
-        if (!zipPath) throw new BulkImportError(ERROR.NO_FILE, 'Attach the ZIP package in the "file" field.');
+        if (!filePath) throw new BulkImportError(ERROR.NO_FILE, 'Attach the Excel file in the "file" field.');
         const scope = resolveScope(req);
 
         const { job, summary, rowResults } = await validateBulkPackage({
-            zipPath,
+            filePath,
             fileName: req.file.originalname,
             entity,
             scope
         });
 
-        return sendResponse(res, 200, 'Package validated', {
+        return sendResponse(res, 200, 'File validated', {
             jobId: String(job._id),
             jobCode: job.jobCode,
             entity,
@@ -202,8 +190,8 @@ export const validateBulkMenu = async (req, res, next) => {
     } catch (err) {
         return handleError(res, next, err);
     } finally {
-        // The uploaded ZIP is never kept; extracted files live in the job's staging dir only.
-        if (zipPath) await fsp.rm(zipPath, { force: true }).catch(() => {});
+        // The uploaded file is never kept; parsed rows live in the job's staging dir only.
+        if (filePath) await fsp.rm(filePath, { force: true }).catch(() => {});
     }
 };
 

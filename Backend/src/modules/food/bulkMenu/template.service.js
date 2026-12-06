@@ -1,18 +1,13 @@
 import ExcelJS from 'exceljs';
-import JSZip from 'jszip';
-import sharp from 'sharp';
-import { listRestaurantCategories } from '../restaurant/services/restaurantCategory.service.js';
 import {
     ADDON_COLUMNS,
-    ALLOWED_IMAGE_EXTENSIONS,
     BULK_ENTITY,
     FOOD_COLUMNS,
     LIMITS,
     basicColumns,
     SHEET_ADDONS,
     SHEET_FOODS,
-    SHEET_README,
-    WORKBOOK_NAME
+    SHEET_README
 } from './constants.js';
 
 const REQUIRED_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE0E0' } };
@@ -56,7 +51,7 @@ const addDataSheet = (workbook, name, columns, sampleRows = []) => {
 const requirementLabel = (column) => {
     if (column.required) return 'Required';
     if (column.oneOf === 'category') return 'Required (categoryName or categoryId)';
-    if (column.oneOf === 'price') return 'Required (price, unless variants is given)';
+    if (column.oneOf === 'price') return 'Required (price, unless the item has variants)';
     return 'Optional';
 };
 
@@ -76,16 +71,14 @@ const addReadme = (workbook, entity, isAdmin, foodColumns, addonColumns, full) =
 
     sheet.addRow(['Fudron bulk menu import']).font = { bold: true, size: 14 };
     sheet.addRow([]);
-    sheet.addRow(['1. ZIP structure']).font = { bold: true };
-    sheet.addRow([`fudron-menu-import.zip`]);
-    sheet.addRow([`  ${WORKBOOK_NAME}   <- this workbook, saved at the ROOT of the ZIP (not inside a folder)`]);
-    sheet.addRow(['  images/           <- every image referenced in the workbook']);
-    sheet.addRow([`  Allowed image types: ${ALLOWED_IMAGE_EXTENSIONS.join(', ')}. Max ${Math.round(LIMITS.maxImageBytes / 1024 / 1024)}MB each.`]);
-    sheet.addRow([`  Max ${LIMITS.maxRowsPerSheet} rows per sheet. Select the files (not a folder) when creating the ZIP.`]);
+    sheet.addRow(['1. One Excel file']).font = { bold: true };
+    sheet.addRow(['Upload only this .xlsx file. No ZIP and no images folder are needed.']);
+    sheet.addRow([`Max ${LIMITS.maxRowsPerSheet} rows per sheet.`]);
     sheet.addRow([]);
-    sheet.addRow(['2. Image mapping']).font = { bold: true };
-    sheet.addRow(['The image column must contain an exact file name that exists in images/ (case-sensitive). Names are never guessed from item names.']);
-    sheet.addRow(['Example: image = F001.webp requires images/F001.webp in the ZIP. Extra images: images = F001-2.webp,F001-3.webp.']);
+    sheet.addRow(['2. Images']).font = { bold: true };
+    sheet.addRow([`The image column must contain a full link (https://...) to a jpg, png or webp picture, max ${Math.round(LIMITS.maxImageBytes / 1024 / 1024)}MB. The server downloads it and keeps its own copy.`]);
+    sheet.addRow(['The link must open in a browser without login. A link that cannot be downloaded fails only that row (it is reported in the result).']);
+    sheet.addRow(['Extra images: images = link1,link2']);
     sheet.addRow([]);
     sheet.addRow(['3. Approval']).font = { bold: true };
     sheet.addRow([
@@ -105,7 +98,8 @@ const addReadme = (workbook, entity, isAdmin, foodColumns, addonColumns, full) =
         sheet.addRow(['Categories must already exist, be active, approved, and be either global or owned by this restaurant. Pending, rejected or inactive categories are rejected.']);
         sheet.addRow(['A category name matching several categories is reported as ambiguous: use categoryId instead.']);
         sheet.addRow(['Veg categories accept only Veg food; Non-Veg categories only Non-Veg. Pure-veg restaurants can only import Veg food.']);
-        sheet.addRow(['Variants: JSON array in one cell, e.g. [{"name":"Regular","price":149,"otherPrice":0,"unit":"piece"},{"name":"Large","price":199,"otherPrice":0,"unit":"piece"}]']);
+        sheet.addRow(['Variants (sizes/options): optional. For a normal item leave variantName and variantPrice empty.']);
+        sheet.addRow(['For an item with variants write one row per variant with the SAME itemCode. The first row has all item details (name, category, image...); the other rows only need itemCode + variantName + variantPrice.']);
         sheet.addRow(['Food names are not unique. Rows matching an existing food (same restaurant, category and name) are flagged as duplicates; you choose to Skip them or Create anyway.']);
         addColumnTable(sheet, 'Foods sheet columns', foodColumns);
     }
@@ -118,13 +112,16 @@ const addReadme = (workbook, entity, isAdmin, foodColumns, addonColumns, full) =
     }
     if (!full) {
         sheet.addRow([]);
-        sheet.addRow(['Need variants (sizes), several images, discounts, tags or availability times? Download the template with advanced columns.']);
+        sheet.addRow(['Need several images, discounts, tags or availability times? Download the template with advanced columns.']);
     }
     sheet.addRow([]);
     sheet.addRow(['Example - Foods row']).font = { bold: true };
-    sheet.addRow(['itemCode=F001, name=Cheese Burger, categoryName=Burger, price=149, foodType=Veg, image=F001.webp']);
+    sheet.addRow(['itemCode=F001, name=Cheese Burger, categoryName=Burger, price=149, foodType=Veg, image=https://example.com/burger.jpg']);
+    sheet.addRow(['Example - Foods with variants (two rows, same itemCode)']).font = { bold: true };
+    sheet.addRow(['Row 1: itemCode=F002, name=Veg Thali, categoryName=Thali, foodType=Veg, image=https://example.com/thali.jpg, variantName=Regular, variantPrice=150']);
+    sheet.addRow(['Row 2: itemCode=F002, variantName=Large, variantPrice=220']);
     sheet.addRow(['Example - Addons row']).font = { bold: true };
-    sheet.addRow(['addonCode=A001, name=Extra Cheese, description=Cheese, price=30, foodType=Veg, image=A001.webp']);
+    sheet.addRow(['addonCode=A001, name=Extra Cheese, description=Cheese, price=30, foodType=Veg, image=https://example.com/cheese.jpg']);
 };
 
 /** Build the downloadable template workbook (columns come from constants.js = parser truth). */
@@ -136,68 +133,4 @@ export async function buildTemplateBuffer(entity, { isAdmin = false, sample = nu
     if (entity !== BULK_ENTITY.FOOD) addDataSheet(workbook, SHEET_ADDONS, addonColumns, sample?.addons || []);
     addReadme(workbook, entity, isAdmin, foodColumns, addonColumns, full);
     return workbook.xlsx.writeBuffer();
-}
-
-const solidWebp = (color) =>
-    sharp({ create: { width: 320, height: 320, channels: 3, background: color } }).webp({ quality: 80 }).toBuffer();
-
-/**
- * Ready-to-use ZIP package (menu.xlsx at the root + images/ folder), so nobody has to assemble the
- * structure by hand. With `sample: true` it also contains example rows and matching generated
- * images; the food rows use a category this restaurant can really use, so the sample validates and
- * imports as-is. Sample items are named "Sample ..." so they are easy to spot and delete.
- */
-export async function buildTemplatePackage(entity, { isAdmin = false, restaurantId = null, sample = false, full = false } = {}) {
-    const zip = new JSZip();
-    const images = zip.folder('images');
-    let sampleRows = null;
-    let note = 'Put every image referenced in menu.xlsx into this images/ folder (exact file names).';
-
-    if (sample) {
-        sampleRows = { foods: [], addons: [] };
-        if (entity !== BULK_ENTITY.ADDON) {
-            let category = null;
-            if (restaurantId) {
-                const { categories } = await listRestaurantCategories(String(restaurantId), { compact: 'true', limit: 200 });
-                // Pick a category whose name is unique so categoryName alone resolves unambiguously.
-                const counts = new Map();
-                (categories || []).forEach((c) => counts.set(String(c.name).toLowerCase(), (counts.get(String(c.name).toLowerCase()) || 0) + 1));
-                category = (categories || []).find((c) => counts.get(String(c.name).toLowerCase()) === 1) || null;
-            }
-            if (category) {
-                for (let i = 1; i <= 2; i += 1) {
-                    sampleRows.foods.push({
-                        itemCode: `F00${i}`,
-                        name: `Sample Item ${i} (delete me)`,
-                        description: 'Example row generated by the template',
-                        categoryName: category.name,
-                        categoryId: String(category.id || category._id),
-                        price: 100 + i * 10,
-                        foodType: category.foodTypeScope === 'Non-Veg' ? 'Non-Veg' : 'Veg',
-                        image: `F00${i}.webp`
-                    });
-                    images.file(`F00${i}.webp`, await solidWebp(i === 1 ? '#e8590c' : '#2f9e44'));
-                }
-            } else {
-                note = 'No usable category was found for this restaurant, so no sample food rows were added. Create a category first.';
-            }
-        }
-        if (entity !== BULK_ENTITY.FOOD) {
-            for (let i = 1; i <= 2; i += 1) {
-                sampleRows.addons.push({
-                    addonCode: `A00${i}`,
-                    name: `Sample Add-on ${i} (delete me)`,
-                    description: 'Example row generated by the template',
-                    price: 10 * i,
-                    foodType: 'Veg',
-                    image: `A00${i}.webp`
-                });
-                images.file(`A00${i}.webp`, await solidWebp(i === 1 ? '#1971c2' : '#9c36b5'));
-            }
-        }
-    }
-
-    images.file('PUT-IMAGES-HERE.txt', note);
-    zip.file(WORKBOOK_NAME, await buildTemplateBuffer(entity, { isAdmin, sample: sampleRows, full }));
-    return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }

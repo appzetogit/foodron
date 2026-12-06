@@ -15,10 +15,8 @@ import { findDuplicateAddonByName } from '../restaurant/services/restaurantAddon
 import { validateAddonCreateDto } from '../restaurant/validators/addon.validator.js';
 import { BulkMenuImportJob } from './models/bulkMenuImportJob.model.js';
 import { readMenuWorkbook } from './excelParser.js';
-import { imageErrorMessage, inspectReferencedImages } from './imageProcessor.js';
 import { parseAddonRow, parseFoodRow } from './rowParsers.js';
 import { BulkImportError, ERROR } from './constants.js';
-import { extractBulkPackage } from './zipExtractor.js';
 
 export const STAGING_ROOT = path.join(os.tmpdir(), 'cravioo-bulk-menu');
 const STAGING_MAX_AGE_MS = 24 * 3600 * 1000;
@@ -131,7 +129,7 @@ const normKey = (value) => String(value || '').trim().toLowerCase();
  * Every row goes through the same prepare/validate functions the single-item create flows use,
  * so validation and import can never disagree about the rules.
  */
-export async function validateBulkPackage({ zipPath, fileName, entity, scope }) {
+export async function validateBulkPackage({ filePath, fileName, entity, scope }) {
     await fsp.mkdir(STAGING_ROOT, { recursive: true });
     void cleanupStaleStaging();
 
@@ -147,15 +145,14 @@ export async function validateBulkPackage({ zipPath, fileName, entity, scope }) 
             throw new BulkImportError(ERROR.RESTAURANT_NOT_FOUND, 'Restaurant not found.', 404);
         }
 
-        const extracted = await extractBulkPackage(zipPath, stagingDir);
-        const sheets = await readMenuWorkbook(extracted.workbookPath, entity);
+        const sheets = await readMenuWorkbook(filePath, entity);
 
         const foodParsed = sheets.foods.map((row) => ({ row, parsed: parseFoodRow(row.values) }));
         const addonParsed = sheets.addons.map((row) => ({ row, parsed: parseAddonRow(row.values) }));
 
-        // ---- image inspection (each distinct referenced file once)
+        // Image links are only checked for syntax here (done by the row parser). They are downloaded by
+        // the import job, where a dead link fails just its own row, so validation stays fast.
         const referenced = [...foodParsed, ...addonParsed].flatMap(({ parsed }) => parsed.imageFiles);
-        const imageChecks = await inspectReferencedImages(referenced, extracted);
 
         const foodResults = [];
         const addonResults = [];
@@ -179,10 +176,6 @@ export async function validateBulkPackage({ zipPath, fileName, entity, scope }) 
                     ERROR.RESTAURANT_MISMATCH,
                     'restaurantId in the file does not match the restaurant this import is for. The file value is never used.'
                 );
-            }
-            for (const name of parsed.imageFiles) {
-                const check = imageChecks.get(name);
-                if (check && !check.ok) failRow(result, check.code, imageErrorMessage(check.code, name));
             }
         };
 
@@ -280,25 +273,12 @@ export async function validateBulkPackage({ zipPath, fileName, entity, scope }) 
                 valid: count(addonResults, (r) => r.status === 'pending'),
                 invalid: count(addonResults, (r) => r.status === 'invalid')
             },
-            images: {
-                referenced: referencedUnique.length,
-                found: count(referencedUnique, (n) => imageChecks.get(n)?.ok),
-                missing: count(referencedUnique, (n) => imageChecks.get(n)?.code === ERROR.IMAGE_NOT_FOUND),
-                invalid: count(referencedUnique, (n) => imageChecks.get(n) && !imageChecks.get(n).ok && imageChecks.get(n).code !== ERROR.IMAGE_NOT_FOUND)
-            },
-            ignoredEntries: extracted.ignored,
+            images: { referenced: referencedUnique.length },
             fileName
         };
 
-        // rows + image manifest are needed later by the import runner (possibly another process)
-        await fsp.writeFile(
-            path.join(stagingDir, 'parsed.json'),
-            JSON.stringify({
-                foods: stagedFoods,
-                addons: stagedAddons,
-                images: [...extracted.images.entries()]
-            })
-        );
+        // rows are needed later by the import runner (possibly another process)
+        await fsp.writeFile(path.join(stagingDir, 'parsed.json'), JSON.stringify({ foods: stagedFoods, addons: stagedAddons }));
 
         const rowResults = [...foodResults, ...addonResults];
         const job = await BulkMenuImportJob.create({

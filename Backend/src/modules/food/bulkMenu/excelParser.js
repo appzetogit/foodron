@@ -123,8 +123,45 @@ const readSheet = (workbook, sheetName, columns) => {
     return rows;
 };
 
+const isBlank = (value) => value == null || String(value).trim() === '';
+
 /**
- * Parse menu.xlsx. `entity` decides which sheets are required and read:
+ * Rows that share an itemCode AND carry a variantName become ONE food with several variants.
+ * The first row holds the item details; later rows only need itemCode + variantName + variantPrice.
+ * Rows without a variantName are untouched, so a repeated itemCode there is still a duplicate-code error.
+ * shortcut: variantName columns win over the advanced `variants` JSON column, do not mix them.
+ */
+export function groupVariantRows(rows) {
+    const out = [];
+    const groups = new Map();
+    for (const row of rows) {
+        const { values } = row;
+        const code = String(values.itemCode ?? '').trim().toLowerCase();
+        if (!code || isBlank(values.variantName)) {
+            out.push(row);
+            continue;
+        }
+        const variant = {
+            name: String(values.variantName).trim(),
+            // falls back to the plain price cell so "price" can be used for the variant too
+            price: isBlank(values.variantPrice) ? values.price : values.variantPrice,
+            ...(isBlank(values.variantOtherPrice) ? {} : { otherPrice: values.variantOtherPrice }),
+            ...(isBlank(values.variantUnit) ? {} : { unit: String(values.variantUnit).trim() })
+        };
+        const group = groups.get(code);
+        if (group) {
+            group.values.variants.push(variant);
+        } else {
+            const first = { rowNumber: row.rowNumber, values: { ...values, variants: [variant], price: null } };
+            groups.set(code, first);
+            out.push(first);
+        }
+    }
+    return out;
+}
+
+/**
+ * Parse the uploaded .xlsx. `entity` decides which sheets are required and read:
  * food -> Foods, addon -> Addons, both -> both. Other sheets are ignored.
  */
 export async function readMenuWorkbook(workbookPath, entity) {
@@ -132,18 +169,18 @@ export async function readMenuWorkbook(workbookPath, entity) {
     try {
         await workbook.xlsx.readFile(workbookPath);
     } catch (err) {
-        throw new BulkImportError(ERROR.INVALID_WORKBOOK, 'menu.xlsx could not be read. Save it as a regular .xlsx workbook.');
+        throw new BulkImportError(ERROR.INVALID_WORKBOOK, 'The Excel file could not be read. Save it as a regular .xlsx workbook.');
     }
 
     const result = { foods: [], addons: [] };
     if (entity === 'food' || entity === 'both') {
-        result.foods = readSheet(workbook, SHEET_FOODS, FOOD_COLUMNS);
+        result.foods = groupVariantRows(readSheet(workbook, SHEET_FOODS, FOOD_COLUMNS));
     }
     if (entity === 'addon' || entity === 'both') {
         result.addons = readSheet(workbook, SHEET_ADDONS, ADDON_COLUMNS);
     }
     if (result.foods.length + result.addons.length === 0) {
-        throw new BulkImportError(ERROR.EMPTY_SHEET, 'menu.xlsx has no data rows in the selected sheet(s).');
+        throw new BulkImportError(ERROR.EMPTY_SHEET, 'The Excel file has no data rows in the selected sheet(s).');
     }
     return result;
 }

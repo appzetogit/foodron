@@ -1182,7 +1182,7 @@ export const adminAPI = {
     }),
 
   /**
-   * Bulk menu import (admin): one ZIP (menu.xlsx + images/) -> validate -> start -> poll status.
+   * Bulk menu import (admin): one .xlsx (images are links) -> validate -> start -> poll status.
    * entity: "food" | "addon" | "both". The selected restaurant is authoritative.
    */
   downloadBulkMenuTemplate: (entity, opts = {}) =>
@@ -1192,7 +1192,7 @@ export const adminAPI = {
       contextModule: "admin",
     }),
   validateBulkMenuImport: (restaurantId, entity, file) => {
-    if (!file) return Promise.reject(new Error("ZIP file is required"));
+    if (!file) return Promise.reject(new Error("Excel file is required"));
     const formData = new FormData();
     formData.append("file", file);
     return apiClient.post(
@@ -1646,7 +1646,7 @@ export const restaurantAPI = {
       contextModule: "restaurant",
     }),
   /**
-   * Bulk menu import (restaurant): one ZIP (menu.xlsx + images/) -> validate -> start -> poll status.
+   * Bulk menu import (restaurant): one .xlsx (images are links) -> validate -> start -> poll status.
    * The restaurant is taken from the auth token server-side. entity: "food" | "addon" | "both".
    */
   downloadBulkMenuTemplate: (entity, opts = {}) =>
@@ -1656,7 +1656,7 @@ export const restaurantAPI = {
       contextModule: "restaurant",
     }),
   validateBulkMenuImport: (entity, file) => {
-    if (!file) return Promise.reject(new Error("ZIP file is required"));
+    if (!file) return Promise.reject(new Error("Excel file is required"));
     const formData = new FormData();
     formData.append("file", file);
     return apiClient.post("/food/restaurant/bulk-menu/validate", formData, {

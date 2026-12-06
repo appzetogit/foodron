@@ -139,13 +139,13 @@ router.delete('/foods/:id', checkPermission('food::food_management::foods::list'
 router.patch('/foods/:id/approve', checkPermission('food::food_management::food_approval', 'edit'), foodApprovalController.approveFoodItemController);
 router.patch('/foods/:id/reject', checkPermission('food::food_management::food_approval', 'edit'), foodApprovalController.rejectFoodItemController);
 
-// ----- Bulk menu import (ZIP: menu.xlsx + images/) -----
-// entity (food | addon | both) travels in the query string so RBAC runs BEFORE the ZIP is accepted.
+// ----- Bulk menu import (one .xlsx; images are links inside it) -----
+// entity (food | addon | both) travels in the query string so RBAC runs BEFORE the file is accepted.
 router.get('/bulk-menu/template', bulkMenuController.bulkMenuPermission('query', 'create'), bulkMenuController.downloadBulkTemplate);
 router.post(
     '/restaurants/:restaurantId/bulk-menu/validate',
     bulkMenuController.bulkMenuPermission('query', 'create'),
-    bulkMenuController.bulkMenuZipUpload,
+    bulkMenuController.bulkMenuFileUpload,
     bulkMenuController.validateBulkMenu
 );
 router.post('/bulk-menu/imports/:jobId/start', bulkMenuController.bulkMenuPermission('job', 'create'), bulkMenuController.startBulkMenuImport);

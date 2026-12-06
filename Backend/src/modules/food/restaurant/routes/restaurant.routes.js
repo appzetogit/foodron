@@ -327,14 +327,14 @@ router.post('/addons', authMiddleware, requireRestaurant, requireApprovedRestaur
 router.patch('/addons/:id', authMiddleware, requireRestaurant, requireApprovedRestaurant, updateAddonController);
 router.delete('/addons/:id', authMiddleware, requireRestaurant, requireApprovedRestaurant, deleteAddonController);
 
-// Bulk menu import (ZIP: menu.xlsx + images/). Restaurant id always comes from the auth token.
+// Bulk menu import (one .xlsx; images are links inside it). Restaurant id always comes from the auth token.
 router.get('/bulk-menu/template', authMiddleware, requireRestaurant, requireApprovedRestaurant, bulkMenuController.downloadBulkTemplate);
 router.post(
     '/bulk-menu/validate',
     authMiddleware,
     requireRestaurant,
     requireApprovedRestaurant,
-    bulkMenuController.bulkMenuZipUpload,
+    bulkMenuController.bulkMenuFileUpload,
     bulkMenuController.validateBulkMenu
 );
 router.post('/bulk-menu/imports/:jobId/start', authMiddleware, requireRestaurant, requireApprovedRestaurant, bulkMenuController.startBulkMenuImport);

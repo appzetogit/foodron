@@ -70,7 +70,7 @@ export default function BulkMenuImport() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Bulk Upload (Foods &amp; Add-ons)</h1>
-            <p className="text-sm text-slate-500 mt-1">Import a restaurant&apos;s menu from one ZIP package.</p>
+            <p className="text-sm text-slate-500 mt-1">Import a restaurant&apos;s menu from one Excel file.</p>
           </div>
         </div>
       </div>
