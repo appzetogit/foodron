@@ -66,11 +66,8 @@ export const config = {
     // Security
     bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS || 10),
 
-    // Uploads
+    // Uploads — files are stored on this server's disk under uploadPath, served via /uploads.
     uploadPath: process.env.UPLOAD_PATH || 'uploads/',
-    // 'local' (default): store files on this server's disk under uploadPath, served via /uploads.
-    // 'cloudinary': re-enable the (still-present, untouched) Cloudinary flow via CLOUDINARY_* vars.
-    uploadProvider: (process.env.UPLOAD_PROVIDER || 'local').trim().toLowerCase(),
     requestBodyLimit: process.env.REQUEST_BODY_LIMIT || '2mb',
 
     // Redis
@@ -79,11 +76,6 @@ export const config = {
 
     // BullMQ
     bullmqEnabled: process.env.BULLMQ_ENABLED === 'true',
-
-    // Cloudinary
-    cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME,
-    cloudinaryApiKey: process.env.CLOUDINARY_API_KEY,
-    cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET,
 
     // Firebase / FCM
     firebaseProjectId: process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID,
@@ -127,12 +119,6 @@ export const env = {
     jwtSecret: config.jwtAccessSecret,
     jwtExpiresIn: config.jwtAccessExpiresIn,
     corsOrigin: process.env.CORS_ORIGIN || process.env.FRONTEND_URL || '*',
-    cloudinary: {
-        cloudName: config.cloudinaryCloudName || '',
-        apiKey: config.cloudinaryApiKey || '',
-        apiSecret: config.cloudinaryApiSecret || '',
-        folder: process.env.CLOUDINARY_FOLDER || 'appzeto-food',
-    },
     firebase: {
         databaseURL: process.env.FIREBASE_DATABASE_URL || config.firebaseDatabaseUrl || '',
         serviceAccountPath: config.firebaseServiceAccountPath || '',
