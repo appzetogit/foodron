@@ -44,7 +44,8 @@ const BRAND = {
 const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/api\/v1\/?$/, "")
 
 export const resolveLandingAsset = (url) => {
-  if (!url) return ""
+  if (url && typeof url === "object") url = url.url
+  if (!url || typeof url !== "string") return ""
   if (/^https?:\/\//i.test(url) || url.startsWith("data:") || url.startsWith("blob:")) return url
   if (url.startsWith("/uploads") && API_ORIGIN) return `${API_ORIGIN}${url}`
   return url
