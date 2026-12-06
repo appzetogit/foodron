@@ -1,9 +1,11 @@
 import fs from 'fs';
 import fsp from 'fs/promises';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
+import ffmpeg from 'fluent-ffmpeg';
 import { config } from '../config/env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UPLOADS_ROOT = path.resolve(__dirname, '../../', config.uploadPath || 'uploads');
 
 const MAX_INPUT_PIXELS = 268402689; // ~16384 x 16384, guards decompression bombs
+const MAX_IMAGE_DIMENSION = 1920; // caps huge camera/DSLR uploads without visible quality loss on screen
 
 if (!fs.existsSync(UPLOADS_ROOT)) {
     fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
@@ -57,6 +60,7 @@ export const uploadImageBufferDetailed = async (buffer, folder = 'uploads') => {
 
     const optimized = await sharp(buffer, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
         .rotate()
+        .resize({ width: MAX_IMAGE_DIMENSION, height: MAX_IMAGE_DIMENSION, fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82, effort: 4, smartSubsample: true })
         .toBuffer();
 
@@ -80,6 +84,35 @@ const EXT_BY_MIME = {
     'video/x-msvideo': '.avi',
 };
 
+const VIDEO_MAX_DIMENSION = 1280; // caps 4K/high-bitrate phone uploads to a web-friendly size
+
+/** Transcodes a video buffer to H.264/AAC mp4 at a capped resolution, via temp files (ffmpeg needs paths). */
+const compressVideoBuffer = async (buffer, ext) => {
+    const tmpDir = os.tmpdir();
+    const inputPath = path.join(tmpDir, `in-${crypto.randomBytes(8).toString('hex')}${ext || '.mp4'}`);
+    const outputPath = path.join(tmpDir, `out-${crypto.randomBytes(8).toString('hex')}.mp4`);
+
+    await fsp.writeFile(inputPath, buffer);
+
+    try {
+        await new Promise((resolve, reject) => {
+            ffmpeg(inputPath)
+                .videoFilters(`scale='min(${VIDEO_MAX_DIMENSION},iw)':'min(${VIDEO_MAX_DIMENSION},ih)':force_original_aspect_ratio=decrease`)
+                .videoCodec('libx264')
+                .outputOptions(['-crf', '28', '-preset', 'veryfast', '-movflags', '+faststart'])
+                .audioCodec('aac')
+                .audioBitrate('128k')
+                .on('end', resolve)
+                .on('error', reject)
+                .save(outputPath);
+        });
+        return await fsp.readFile(outputPath);
+    } finally {
+        await fsp.unlink(inputPath).catch(() => {});
+        await fsp.unlink(outputPath).catch(() => {});
+    }
+};
+
 export const uploadBufferDetailed = async (
     buffer,
     { folder = 'uploads', resourceType = 'auto', mimeType = '', originalName = '' } = {}
@@ -94,15 +127,30 @@ export const uploadBufferDetailed = async (
 
     const extFromName = originalName ? path.extname(originalName) : '';
     const ext = extFromName || EXT_BY_MIME[String(mimeType).toLowerCase()] || '.bin';
-    const filename = generateFileName(ext);
-    const { publicId, url } = await writeBufferToDisk(buffer, folder, filename);
+    const isVideo = resourceType === 'video' || String(mimeType).startsWith('video/');
+
+    let finalBuffer = buffer;
+    let finalExt = ext;
+    if (isVideo) {
+        try {
+            finalBuffer = await compressVideoBuffer(buffer, ext);
+            finalExt = '.mp4';
+        } catch {
+            // Compression failed (e.g. corrupt input) — fall back to storing the original.
+            finalBuffer = buffer;
+            finalExt = ext;
+        }
+    }
+
+    const filename = generateFileName(finalExt);
+    const { publicId, url } = await writeBufferToDisk(finalBuffer, folder, filename);
 
     return {
         secure_url: url,
         public_id: publicId,
-        format: ext.replace('.', ''),
+        format: finalExt.replace('.', ''),
         resource_type: resourceType,
-        bytes: buffer.length,
+        bytes: finalBuffer.length,
     };
 };
 
