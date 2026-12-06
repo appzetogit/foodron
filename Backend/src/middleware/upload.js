@@ -3,12 +3,19 @@ import multer from 'multer';
 const storage = multer.memoryStorage();
 
 // Cap in-memory uploads to avoid DoS from unbounded multipart payloads.
-// Product create allows up to 5 variants × 3 photos (+ optional cover/gallery).
+// Raw size is generous because uploads get compressed server-side before
+// storage (see localStorage.service.js) — this just bounds the upload itself,
+// not the final stored size. 200MB covers a short phone-shot video; images
+// compress down to a few MB regardless of how large the original was.
+// `files` matches the highest per-route cap already in use (restaurant
+// cover/menu image uploads allow up to 20) — kept here rather than raised
+// further, since this also bounds worst-case request memory now that
+// fileSize is this generous.
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB per file
-    files: 30,
+    fileSize: 200 * 1024 * 1024,
+    files: 20,
   },
 });
 
