@@ -33,7 +33,8 @@ import {
     getPublicExploreIconsController,
     getPublicGourmetController,
     getPublicLandingSettingsController,
-    getPublicAdvertisementsController
+    getPublicAdvertisementsController,
+    trackAdvertisementController
 } from '../controllers/publicLanding.controller.js';
 import { detectZonePublicController, listZonesPublicController, listZonesNearbyPublicController, listServiceAreasPublicController } from '../controllers/zonePublic.controller.js';
 import { getPublicEnvController } from '../controllers/publicEnv.controller.js';
@@ -196,7 +197,9 @@ router.get('/hero-banners/under-99/public', cacheResponse(300, 'landing_under99'
 router.get('/explore-icons/public', cacheResponse(300, 'landing_explore'), getPublicExploreIconsController);
 router.get('/hero-banners/gourmet/public', cacheResponse(300, 'landing_gourmet'), getPublicGourmetController);
 router.get('/landing/settings/public', cacheResponse(300, 'landing_settings'), getPublicLandingSettingsController);
-router.get('/advertisements/public', cacheResponse(300, 'landing_advertisements'), getPublicAdvertisementsController);
+// Short TTL: the list depends on live restaurant state (offline / FSSAI blocked / zone).
+router.get('/advertisements/public', cacheResponse(60, 'landing_advertisements'), getPublicAdvertisementsController);
+router.post('/advertisements/:id/track', trackAdvertisementController);
 router.get('/zones/detect', detectZonePublicController);
 router.get('/zones/nearby', listZonesNearbyPublicController);
 router.get('/zones/public', cacheResponse(600, 'landing_zones'), listZonesPublicController);

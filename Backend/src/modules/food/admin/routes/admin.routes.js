@@ -2,6 +2,7 @@ import express from 'express';
 import { AuthError } from '../../../../core/auth/errors.js';
 import { invalidateCategoryCaches } from '../../shared/categoryCache.js';
 import * as adminController from '../controllers/admin.controller.js';
+import { invalidateLandingCacheOnSuccess } from '../../landing/landingCache.js';
 import * as advertisementController from '../controllers/advertisement.controller.js';
 import roleRoutes from './role.routes.js';
 import { getCustomerContactsAdminController } from '../../user/controllers/userContact.controller.js';
@@ -169,12 +170,14 @@ router.get('/advertisements', checkPermission('food::promotions_management::adve
 router.post(
     '/advertisements',
     checkPermission('food::promotions_management::advertisement', 'create'),
+    invalidateLandingCacheOnSuccess('landing_advertisements'),
     upload.fields([{ name: 'image', maxCount: 1 }]),
     advertisementController.createAdminAdvertisementController
 );
 router.patch(
     '/advertisements/:id',
     checkPermission('food::promotions_management::advertisement', 'edit'),
+    invalidateLandingCacheOnSuccess('landing_advertisements'),
     upload.fields([{ name: 'image', maxCount: 1 }]),
     advertisementController.updateAdminAdvertisementController
 );
@@ -182,10 +185,11 @@ router.get('/advertisement-requests', checkPermission('food::promotions_manageme
 router.patch(
     '/advertisements/:id/status',
     checkPermission('food::promotions_management::advertisement', 'edit'),
+    invalidateLandingCacheOnSuccess('landing_advertisements'),
     advertisementController.updateAdminAdvertisementStatusController
 );
-router.patch('/advertisements/:id/priority', checkPermission('food::promotions_management::advertisement', 'edit'), advertisementController.updateAdminAdvertisementPriorityController);
-router.delete('/advertisements/:id', checkPermission('food::promotions_management::advertisement', 'delete'), advertisementController.deleteAdminAdvertisementController);
+router.patch('/advertisements/:id/priority', checkPermission('food::promotions_management::advertisement', 'edit'), invalidateLandingCacheOnSuccess('landing_advertisements'), advertisementController.updateAdminAdvertisementPriorityController);
+router.delete('/advertisements/:id', checkPermission('food::promotions_management::advertisement', 'delete'), invalidateLandingCacheOnSuccess('landing_advertisements'), advertisementController.deleteAdminAdvertisementController);
 router.get('/advertisement-billing', checkPermission('food::promotions_management::advertisement', 'view'), advertisementController.getAdminAdvertisementBillingController);
 router.get('/advertisement-billing/restaurants', checkPermission('food::promotions_management::advertisement', 'view'), advertisementController.listRestaurantAdSettingsController);
 router.patch('/advertisement-billing/restaurants/:restaurantId', checkPermission('food::promotions_management::advertisement', 'edit'), advertisementController.setRestaurantAdPercentageController);

@@ -25,20 +25,44 @@ export const getAdminMarketingLandingController = async (req, res, next) => {
 };
 
 const ALLOWED_FIELDS = [
+    'heroBadgeText',
     'heroHeadline',
     'heroSubheadline',
     'heroImageUrl',
     'heroCtaText',
+    'heroSecondaryCtaText',
+    'heroVideoUrl',
+    'heroTagline',
+    'featureHighlights',
+    'whyChooseEyebrow',
+    'whyChooseHeadline',
+    'whyChooseDescription',
+    'whyChoosePoints',
+    'whyChooseCtaText',
     'whyChooseImageUrl',
+    'howItWorksEyebrow',
+    'howItWorksHeadline',
+    'howItWorksLeftDecorUrl',
+    'howItWorksRightDecorUrl',
+    'howItWorksSteps',
+    'popularRestaurantsEyebrow',
+    'popularRestaurantsHeadline',
+    'popularRestaurantsCtaText',
+    'testimonialsEyebrow',
+    'testimonialsHeadline',
+    'testimonials',
+    'downloadAppHeadline',
+    'downloadAppDescription',
+    'appStoreUrl',
+    'playStoreUrl',
+    'contactPhone',
+    'contactEmail',
+    'footerTagline',
     'userSection',
     'restaurantSection',
     'driverSection',
     'statsHighlights',
-    'howItWorksSteps',
-    'testimonials',
     'faqs',
-    'appStoreUrl',
-    'playStoreUrl',
     'isPublished'
 ];
 
@@ -58,8 +82,19 @@ export const updateAdminMarketingLandingController = async (req, res, next) => {
     }
 };
 
-const FLAT_IMAGE_SLOTS = new Set(['heroImageUrl', 'whyChooseImageUrl']);
-const IMAGE_SLOTS = new Set([...FLAT_IMAGE_SLOTS, 'userSection', 'restaurantSection', 'driverSection']);
+const FLAT_IMAGE_SLOTS = new Set([
+    'heroImageUrl',
+    'whyChooseImageUrl',
+    'howItWorksLeftDecorUrl',
+    'howItWorksRightDecorUrl'
+]);
+const SECTION_IMAGE_SLOTS = new Set(['userSection', 'restaurantSection', 'driverSection']);
+
+const parseIndexedSlot = (slot) => {
+    const match = String(slot || '').match(/^(howItWorksSteps|testimonials)\.(\d+)$/);
+    if (!match) return null;
+    return { key: match[1], index: Number(match[2]) };
+};
 
 export const uploadMarketingLandingImageController = async (req, res, next) => {
     try {
@@ -67,16 +102,28 @@ export const uploadMarketingLandingImageController = async (req, res, next) => {
             throw new ValidationError('No file uploaded');
         }
         const slot = req.body?.slot;
-        if (!slot || !IMAGE_SLOTS.has(slot)) {
+        const indexed = parseIndexedSlot(slot);
+        if (!slot || (!FLAT_IMAGE_SLOTS.has(slot) && !SECTION_IMAGE_SLOTS.has(slot) && !indexed)) {
             throw new ValidationError('A valid slot is required');
         }
 
         const uploadResult = await uploadImageBufferDetailed(req.file.buffer, 'food/marketing-landing');
-
         const current = await getMarketingLandingPage();
-        const payload = FLAT_IMAGE_SLOTS.has(slot)
-            ? { [slot]: uploadResult.secure_url }
-            : { [slot]: { ...current[slot], imageUrl: uploadResult.secure_url } };
+
+        let payload;
+        if (FLAT_IMAGE_SLOTS.has(slot)) {
+            payload = { [slot]: uploadResult.secure_url };
+        } else if (SECTION_IMAGE_SLOTS.has(slot)) {
+            payload = { [slot]: { ...current[slot], imageUrl: uploadResult.secure_url } };
+        } else {
+            const list = Array.isArray(current[indexed.key]) ? [...current[indexed.key]] : [];
+            if (indexed.index < 0 || indexed.index >= list.length) {
+                throw new ValidationError('Invalid item index for image slot');
+            }
+            const fieldName = indexed.key === 'testimonials' ? 'avatarUrl' : 'imageUrl';
+            list[indexed.index] = { ...list[indexed.index], [fieldName]: uploadResult.secure_url };
+            payload = { [indexed.key]: list };
+        }
 
         const data = await updateMarketingLandingPage(payload);
         return sendResponse(res, 201, 'Image uploaded', data);

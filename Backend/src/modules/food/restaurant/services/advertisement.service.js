@@ -200,6 +200,8 @@ function toAdminListView(ad, index = 0, billing = null, restaurantImage = '') {
         priority: obj.priority || '2',
         imageUrl: obj.imageUrl || '',
         description: obj.description || '',
+        impressions: obj.impressions || 0,
+        clicks: obj.clicks || 0,
         createdAt: obj.createdAt
     };
 }

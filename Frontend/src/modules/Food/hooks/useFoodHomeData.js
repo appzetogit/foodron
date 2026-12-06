@@ -144,7 +144,9 @@ export const useFoodHomeData = ({
         })(),
         publicGetOnce("/food/explore-icons/public"),
         publicGetOnce("/food/landing/settings/public"),
-        publicGetOnce("/food/advertisements/public"),
+        publicGetOnce("/food/advertisements/public", {
+          params: zoneId ? { zoneId } : {},
+        }),
       ]);
 
       if (cancelled) return;

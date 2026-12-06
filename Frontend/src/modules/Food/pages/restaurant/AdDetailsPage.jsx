@@ -205,6 +205,15 @@ export default function AdDetailsPage() {
                     <span className="font-normal text-gray-500"> ({adData.chargedDays || 0} day{adData.chargedDays === 1 ? "" : "s"})</span>
                   </span>
                 </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Views / Clicks</span>
+                  <span className="font-medium text-gray-900">
+                    {adData.impressions || 0} / {adData.clicks || 0}
+                    <span className="font-normal text-gray-500">
+                      {" "}(CTR {adData.impressions ? ((adData.clicks || 0) / adData.impressions * 100).toFixed(1) : "0.0"}%)
+                    </span>
+                  </span>
+                </div>
               </CardContent>
             </Card>
 

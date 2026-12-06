@@ -2,11 +2,53 @@ import { FoodMarketingLandingPage } from '../models/marketingLandingPage.model.j
 
 const isBlank = (value) => value === undefined || value === null || value === '';
 
-/** Fills only genuinely-empty fields on an old doc with the schema's defaults; never touches fields already set. */
+const SCALAR_BACKFILL_KEYS = [
+    'heroBadgeText',
+    'heroHeadline',
+    'heroSubheadline',
+    'heroImageUrl',
+    'heroCtaText',
+    'heroSecondaryCtaText',
+    'heroTagline',
+    'whyChooseEyebrow',
+    'whyChooseHeadline',
+    'whyChooseDescription',
+    'whyChooseCtaText',
+    'whyChooseImageUrl',
+    'howItWorksEyebrow',
+    'howItWorksHeadline',
+    'howItWorksLeftDecorUrl',
+    'howItWorksRightDecorUrl',
+    'popularRestaurantsEyebrow',
+    'popularRestaurantsHeadline',
+    'popularRestaurantsCtaText',
+    'testimonialsEyebrow',
+    'testimonialsHeadline',
+    'downloadAppHeadline',
+    'downloadAppDescription',
+    'appStoreUrl',
+    'playStoreUrl',
+    'contactPhone',
+    'contactEmail',
+    'footerTagline'
+];
+
+const ARRAY_BACKFILL_KEYS = [
+    'featureHighlights',
+    'whyChoosePoints',
+    'statsHighlights',
+    'howItWorksSteps',
+    'testimonials',
+    'faqs'
+];
+
+/** Fills only genuinely-empty fields on an existing doc with schema defaults; never overwrites non-empty admin values. */
 const backfillBlankFields = (doc, defaults) => {
     const patch = {};
-    for (const key of ['heroHeadline', 'heroSubheadline', 'heroCtaText']) {
-        if (isBlank(doc[key])) patch[key] = defaults[key];
+    for (const key of SCALAR_BACKFILL_KEYS) {
+        if (isBlank(doc[key]) && !isBlank(defaults[key])) {
+            patch[key] = defaults[key];
+        }
     }
     for (const key of ['userSection', 'restaurantSection', 'driverSection']) {
         const current = doc[key] || {};
@@ -19,14 +61,10 @@ const backfillBlankFields = (doc, defaults) => {
             patch[key] = { ...current, ...sectionPatch };
         }
     }
-    if (!Array.isArray(doc.statsHighlights) || doc.statsHighlights.length === 0) {
-        patch.statsHighlights = defaults.statsHighlights;
-    }
-    if (!Array.isArray(doc.howItWorksSteps) || doc.howItWorksSteps.length === 0) {
-        patch.howItWorksSteps = defaults.howItWorksSteps;
-    }
-    if (!Array.isArray(doc.faqs) || doc.faqs.length === 0) {
-        patch.faqs = defaults.faqs;
+    for (const key of ARRAY_BACKFILL_KEYS) {
+        if (!Array.isArray(doc[key]) || doc[key].length === 0) {
+            patch[key] = defaults[key];
+        }
     }
     return patch;
 };

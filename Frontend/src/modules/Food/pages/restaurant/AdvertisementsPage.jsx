@@ -272,6 +272,10 @@ export default function AdvertisementsPage() {
                             ? `${ad.adCommissionPercentage}% / day • Charged ${money(ad.chargedTotal)} (${ad.chargedDays || 0} day${ad.chargedDays === 1 ? "" : "s"}) • ${ad.paymentStatus}`
                             : ad.paymentStatus || "Free"}
                         </p>
+                        <p>
+                          Views: {ad.impressions || 0} • Clicks: {ad.clicks || 0} • CTR:{" "}
+                          {ad.impressions ? ((ad.clicks || 0) / ad.impressions * 100).toFixed(1) : "0.0"}%
+                        </p>
                       </div>
                     </div>
 

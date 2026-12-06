@@ -409,6 +409,10 @@ export default function AdsList() {
                         ) : (
                           <span className="text-xs text-slate-500">{ad.paymentStatus || "Free"}</span>
                         )}
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          Views {ad.impressions || 0} • Clicks {ad.clicks || 0} • CTR{" "}
+                          {ad.impressions ? ((ad.clicks || 0) / ad.impressions * 100).toFixed(1) : "0.0"}%
+                        </p>
                       </td>
                     )}
                     {visibleColumns.status && (

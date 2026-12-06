@@ -2082,6 +2082,10 @@ const publicGenericGetCache = createInFlightCache({ ttlMs: 60 * 1000 });
 const publicMenusBatchCache = createInFlightCache({ ttlMs: 60 * 1000 });
 const publicUnder99RestaurantsCache = createInFlightCache({ ttlMs: 60 * 1000 });
 
+/** Fire-and-forget ad analytics (event: "impression" | "click"). Never throws. */
+export const trackAdvertisementEvent = (id, event) =>
+  apiClient.post(`/food/advertisements/${encodeURIComponent(String(id))}/track`, { event }).catch(() => {});
+
 export const publicGetOnce = (url, config = {}) => {
   const safeUrl = typeof url === "string" ? url.trim() : "";
   const { noCache, params, ...axiosConfig } = config || {};

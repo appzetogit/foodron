@@ -96,7 +96,7 @@ export function getAdCampaignDays(ad) {
 }
 
 /** Percentage of the billing window that covered this day (null = ad not live that day). */
-function percentageForDay(ad, day) {
+export function percentageForDay(ad, day) {
     const { start, end } = dayBounds(day);
     let pct = null;
     for (const w of ad.billingWindows || []) {

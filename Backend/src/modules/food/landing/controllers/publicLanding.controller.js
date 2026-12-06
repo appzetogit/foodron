@@ -1,3 +1,6 @@
+import mongoose from 'mongoose';
+import { getFssaiSettings } from '../../restaurant/services/fssaiExpiry.service.js';
+import { isRestaurantEligibleForAds, toPublicAdView } from '../utils/adVisibility.js';
 import { getPublicGourmetRestaurants } from '../services/gourmet.service.js';
 import { getLandingSettings } from '../services/landingSettings.service.js';
 import { FoodHeroBanner } from '../models/heroBanner.model.js';
@@ -85,11 +88,47 @@ export const getPublicAdvertisementsController = async (req, res, next) => {
             ]
         };
 
+        const zoneId = mongoose.Types.ObjectId.isValid(String(req.query.zoneId || ''))
+            ? String(req.query.zoneId)
+            : null;
+
         const docs = await FoodAdvertisement.find(query)
+            .select('title description adsType imageUrl priority restaurantId restaurantName')
             .sort({ priority: 1, createdAt: -1 })
             .lean();
 
-        return sendResponse(res, 200, 'Public advertisements fetched', { advertisements: docs });
+        // Only show ads of restaurants that can actually take orders for this user right now.
+        const restaurants = docs.length
+            ? await FoodRestaurant.find({ _id: { $in: [...new Set(docs.map((d) => String(d.restaurantId)))] } })
+                .select('restaurantName status isDeleted isActive isAcceptingOrders fssaiExpiry zoneId')
+                .lean()
+            : [];
+        const byId = new Map(restaurants.map((r) => [String(r._id), r]));
+        const fssaiSettings = await getFssaiSettings();
+        const advertisements = docs
+            .filter((d) => isRestaurantEligibleForAds(byId.get(String(d.restaurantId)), { zoneId, fssaiSettings }))
+            .map((d) => toPublicAdView(d, byId.get(String(d.restaurantId))));
+
+        return sendResponse(res, 200, 'Public advertisements fetched', { advertisements });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/** Public: count an ad impression/click (user app). Only live ads are counted. */
+export const trackAdvertisementController = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const event = String(req.body?.event || '').toLowerCase();
+        const field = event === 'click' ? 'clicks' : event === 'impression' ? 'impressions' : null;
+        if (!field || !mongoose.Types.ObjectId.isValid(String(id))) {
+            return sendResponse(res, 400, 'Invalid advertisement or event', {});
+        }
+        await FoodAdvertisement.updateOne(
+            { _id: id, status: 'Approved', isDeleted: false },
+            { $inc: { [field]: 1 } }
+        );
+        return sendResponse(res, 200, 'Tracked', {});
     } catch (error) {
         next(error);
     }

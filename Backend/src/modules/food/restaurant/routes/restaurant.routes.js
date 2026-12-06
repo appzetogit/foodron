@@ -1,4 +1,5 @@
 import express from 'express';
+import { invalidateLandingCacheOnSuccess } from '../../landing/landingCache.js';
 import { upload } from '../../../../middleware/upload.js';
 import {
     registerRestaurantController,
@@ -379,6 +380,7 @@ router.post(
     authMiddleware,
     requireRestaurant,
     requireApprovedRestaurant,
+    invalidateLandingCacheOnSuccess('landing_advertisements'),
     handleAdvertisementUpload,
     createRestaurantAdvertisementController
 );
@@ -387,11 +389,12 @@ router.put(
     authMiddleware,
     requireRestaurant,
     requireApprovedRestaurant,
+    invalidateLandingCacheOnSuccess('landing_advertisements'),
     handleAdvertisementUpload,
     updateRestaurantAdvertisementController
 );
-router.patch('/advertisements/:id/pause', authMiddleware, requireRestaurant, requireApprovedRestaurant, pauseRestaurantAdvertisementController);
-router.delete('/advertisements/:id', authMiddleware, requireRestaurant, requireApprovedRestaurant, deleteRestaurantAdvertisementController);
+router.patch('/advertisements/:id/pause', authMiddleware, requireRestaurant, requireApprovedRestaurant, invalidateLandingCacheOnSuccess('landing_advertisements'), pauseRestaurantAdvertisementController);
+router.delete('/advertisements/:id', authMiddleware, requireRestaurant, requireApprovedRestaurant, invalidateLandingCacheOnSuccess('landing_advertisements'), deleteRestaurantAdvertisementController);
 
 export default router;
 

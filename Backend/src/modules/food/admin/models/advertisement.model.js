@@ -78,6 +78,9 @@ const advertisementSchema = new mongoose.Schema(
             ],
             default: []
         },
+        /** Public performance counters (user app): ad card seen / tapped. */
+        impressions: { type: Number, default: 0, min: 0 },
+        clicks: { type: Number, default: 0, min: 0 },
         isDeleted: { type: Boolean, default: false, index: true }
     },
     { collection: 'food_advertisements', timestamps: true }
