@@ -30,7 +30,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
-import { Activity, ShoppingBag, CreditCard, Truck, Receipt, IndianRupee, Store, UserCheck, Package, UserCircle, Clock, CheckCircle, Plus, XCircle } from "lucide-react"
+import { Activity, ShoppingBag, CreditCard, Truck, Receipt, IndianRupee, Store, UserCheck, Package, UserCircle, Clock, CheckCircle, Plus, XCircle, LogIn, Eye } from "lucide-react"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
 import { useAuth } from "@core/context/AuthContext"
@@ -58,6 +58,7 @@ export default function AdminHome() {
   const [selectedPeriod, setSelectedPeriod] = useState("overall")
   const [isLoading, setIsLoading] = useState(true)
   const [dashboardData, setDashboardData] = useState(null)
+  const [activityStats, setActivityStats] = useState(null)
   const [hasError, setHasError] = useState(false)
   const [zones, setZones] = useState([])
   const [serviceAreas, setServiceAreas] = useState([])
@@ -173,6 +174,21 @@ export default function AdminHome() {
   useEffect(() => {
     fetchDashboardStats()
   }, [fetchDashboardStats])
+
+  // Fetch activity/analytics stats (DAU, logins, screen views) — independent of revenue filters
+  useEffect(() => {
+    const fetchActivityStats = async () => {
+      try {
+        const response = await adminAPI.getActivityDashboardStats()
+        if (response.data?.success && response.data?.data) {
+          setActivityStats(response.data.data)
+        }
+      } catch (error) {
+        debugError("Error fetching activity dashboard stats:", error)
+      }
+    }
+    fetchActivityStats()
+  }, [])
 
   // Get order stats from real data
   const orderStats = useMemo(() => {
@@ -558,6 +574,39 @@ export default function AdminHome() {
             to="/admin/food/orders/delivered"
             canAccess={canAccessPath}
           />
+          <StatCard
+            title="Daily active users"
+            value={(activityStats?.dailyActiveUsers || 0).toLocaleString("en-IN")}
+            helper="Users who logged in today"
+            icon={<Activity className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            cardBg="bg-[#F5F3FF] border-purple-200/60 hover:border-purple-300/80"
+            iconBg="bg-purple-100/80"
+            iconColor="text-purple-700"
+            to="/admin/food/customers"
+            canAccess={canAccessPath}
+          />
+          <StatCard
+            title="Logins today"
+            value={(activityStats?.loginsToday || 0).toLocaleString("en-IN")}
+            helper="Total login events today"
+            icon={<LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            cardBg="bg-[#F0F9FF] border-sky-200/60 hover:border-sky-300/80"
+            iconBg="bg-sky-100/80"
+            iconColor="text-sky-700"
+            to="/admin/food/customers"
+            canAccess={canAccessPath}
+          />
+          <StatCard
+            title="Screen views today"
+            value={(activityStats?.screenViewsToday || 0).toLocaleString("en-IN")}
+            helper="App screen-view events today"
+            icon={<Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            cardBg="bg-[#FFFBEB] border-amber-200/60 hover:border-amber-300/80"
+            iconBg="bg-amber-100/80"
+            iconColor="text-amber-700"
+            to="/admin/food/customers"
+            canAccess={canAccessPath}
+          />
         </div>
       )}
 
@@ -656,6 +705,32 @@ export default function AdminHome() {
                 <p className="text-xs sm:text-sm font-semibold text-[#1c1c1e]">{item.value}</p>
               </div>
             ))}
+          </div>
+        </SectionCard>
+      </div>
+
+      {/* User activity trend */}
+      <div className="grid gap-2.5 sm:gap-3.5 lg:grid-cols-3">
+        <SectionCard
+          className="lg:col-span-3 !rounded-xl sm:!rounded-2xl !border-slate-200/80 !shadow-xs"
+          title="Login activity (last 7 days)"
+          subtitle="Daily login events across all users"
+        >
+          <div className="h-56 sm:h-64 w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={activityStats?.loginTrend || []} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="4 4" stroke={FUDRON_CHART.grid} vertical={false} />
+                <XAxis dataKey="date" stroke={FUDRON_CHART.axis} tickLine={false} axisLine={false} fontSize={11} />
+                <YAxis stroke={FUDRON_CHART.axis} tickLine={false} axisLine={false} fontSize={11} width={32} allowDecimals={false} />
+                <Tooltip
+                  cursor={FUDRON_CHART.tooltip.cursor}
+                  contentStyle={FUDRON_CHART.tooltip.contentStyle}
+                  labelStyle={FUDRON_CHART.tooltip.labelStyle}
+                  itemStyle={FUDRON_CHART.tooltip.itemStyle}
+                />
+                <Bar dataKey="count" name="Logins" fill={FUDRON_CHART.primary} radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </SectionCard>
       </div>

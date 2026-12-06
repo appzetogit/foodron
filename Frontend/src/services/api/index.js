@@ -436,6 +436,10 @@ export const adminAPI = {
       params,
       contextModule: "admin",
     }),
+  getActivityDashboardStats: () =>
+    apiClient.get("/food/admin/dashboard/activity-stats", {
+      contextModule: "admin",
+    }),
   /** List restaurant withdrawal requests (admin). */
   getWithdrawals: (params = {}) =>
     apiClient.get("/food/admin/withdrawals", {
@@ -728,6 +732,15 @@ export const adminAPI = {
   getCustomerContacts: (id, params = {}) =>
     apiClient.get(`/food/admin/customers/${String(id)}/contacts`, {
       params,
+      contextModule: "admin",
+    }),
+  getCustomerActivity: (id, params = {}) =>
+    apiClient.get(`/food/admin/customers/${String(id)}/activity`, {
+      params,
+      contextModule: "admin",
+    }),
+  getCustomerLoginStats: (id) =>
+    apiClient.get(`/food/admin/customers/${String(id)}/login-stats`, {
       contextModule: "admin",
     }),
   updateCustomerStatus: (id, isActive) =>

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Search, Download, ChevronDown, Eye, FileDown, FileSpreadsheet, FileText, Mail, Phone, MapPin, Package, IndianRupee, Calendar as CalendarIcon, User, CheckCircle, XCircle } from "lucide-react"
+import { Search, Download, ChevronDown, Eye, FileDown, FileSpreadsheet, FileText, Mail, Phone, MapPin, Package, IndianRupee, Calendar as CalendarIcon, User, CheckCircle, XCircle, Activity, LogIn, Globe } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@food/components/ui/dropdown-menu"
 import { exportCustomersToCSV, exportCustomersToExcel, exportCustomersToPDF, exportCustomersToJSON } from "@food/components/admin/customers/customersExportUtils"
 import { adminAPI } from "@food/api"
@@ -33,6 +33,11 @@ export default function Customers() {
   const [userContacts, setUserContacts] = useState([])
   const [loadingContacts, setLoadingContacts] = useState(false)
   const [contactsSearchQuery, setContactsSearchQuery] = useState("")
+
+  // User Activity/Login History state
+  const [activityLogs, setActivityLogs] = useState([])
+  const [loginStats, setLoginStats] = useState(null)
+  const [loadingActivity, setLoadingActivity] = useState(false)
 
   const filteredUserContacts = useMemo(() => {
     if (!contactsSearchQuery.trim()) return userContacts
@@ -254,6 +259,9 @@ export default function Customers() {
       setUserContacts([])
       setContactsSearchQuery("")
       setLoadingContacts(true)
+      setActivityLogs([])
+      setLoginStats(null)
+      setLoadingActivity(true)
 
       const response = await adminAPI.getCustomerById(customerId)
       const data = response?.data?.data || response?.data
@@ -285,6 +293,21 @@ export default function Customers() {
           toast.error("Failed to load user contacts")
         } finally {
           setLoadingContacts(false)
+        }
+
+        try {
+          const [activityRes, loginStatsRes] = await Promise.all([
+            adminAPI.getCustomerActivity(customerId, { limit: 20 }),
+            adminAPI.getCustomerLoginStats(customerId),
+          ])
+          const activityData = activityRes?.data?.data?.logs || activityRes?.data?.logs || []
+          const loginStatsData = loginStatsRes?.data?.data || loginStatsRes?.data || null
+          setActivityLogs(activityData)
+          setLoginStats(loginStatsData)
+        } catch (activityError) {
+          debugError("Error fetching user activity:", activityError)
+        } finally {
+          setLoadingActivity(false)
         }
       } else {
         toast.error("Failed to load user details")
@@ -884,6 +907,65 @@ export default function Customers() {
                   </div>
                 </div>
               )}
+
+              {/* Login & Activity Section */}
+              <div className="mt-4 border-t border-[#EDE8E0] pt-4">
+                <h4 className="text-base font-bold text-[#1A1A1A] mb-2 flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-[#FF0000]" />
+                  Login & Activity
+                </h4>
+                {loadingActivity ? (
+                  <div className="py-4 text-center text-sm text-[#5C5247]">Loading activity...</div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="bg-white border border-[#EDE8E0] rounded-xl p-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          <LogIn className="w-4 h-4 text-[#9E8F7E]" />
+                          <span className="text-xs font-semibold text-[#5C5247]">Total Logins</span>
+                        </div>
+                        <p className="text-xl font-bold text-[#1A1A1A]">{loginStats?.totalLogins || 0}</p>
+                      </div>
+                      <div className="bg-white border border-[#EDE8E0] rounded-xl p-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          <CalendarIcon className="w-4 h-4 text-[#9E8F7E]" />
+                          <span className="text-xs font-semibold text-[#5C5247]">Last Login</span>
+                        </div>
+                        <p className="text-sm font-bold text-[#1A1A1A]">{formatDateTime(loginStats?.lastLogin)}</p>
+                      </div>
+                      <div className="bg-white border border-[#EDE8E0] rounded-xl p-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Globe className="w-4 h-4 text-[#9E8F7E]" />
+                          <span className="text-xs font-semibold text-[#5C5247]">Distinct IPs</span>
+                        </div>
+                        <p className="text-xl font-bold text-[#1A1A1A]">{loginStats?.distinctIpCount || 0}</p>
+                      </div>
+                    </div>
+
+                    {activityLogs.length === 0 ? (
+                      <div className="bg-white rounded-xl p-4 border border-[#EDE8E0] text-center text-sm text-[#5C5247]">
+                        No activity recorded for this user yet.
+                      </div>
+                    ) : (
+                      <div className="bg-white border border-[#EDE8E0] rounded-xl max-h-56 overflow-y-auto divide-y divide-[#EDE8E0]">
+                        {activityLogs.map((log) => (
+                          <div key={log._id} className="px-4 py-2.5 flex justify-between items-center gap-3">
+                            <div className="min-w-0">
+                              <span className="text-sm font-semibold text-[#1A1A1A] capitalize">
+                                {String(log.eventType || "").replace(/_/g, " ")}
+                              </span>
+                              {log.ip && (
+                                <span className="text-xs text-[#9E8F7E] ml-2">{log.ip}</span>
+                              )}
+                            </div>
+                            <span className="text-xs text-[#5C5247] whitespace-nowrap">{formatDateTime(log.createdAt)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Uploaded Contacts Section */}
               <div className="mt-4 border-t border-[#EDE8E0] pt-4">
