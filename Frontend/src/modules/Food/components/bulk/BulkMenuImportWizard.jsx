@@ -220,7 +220,17 @@ export default function BulkMenuImportWizard({
     setValidation(null)
     setJob(null)
     try {
-      const res = await api.validate(entity, file)
+      // Chrome aborts an upload (shown as "Network Error") if the picked file was edited/re-saved on disk
+      // after it was selected. Reading it first detects that and uploads a stable in-memory copy.
+      let upload
+      try {
+        upload = new File([await file.arrayBuffer()], file.name, { type: file.type })
+      } catch {
+        setFile(null)
+        toast.error("This file was changed after you selected it. Please choose it again.")
+        return
+      }
+      const res = await api.validate(entity, upload)
       const data = res?.data?.data
       setValidation(data)
       setFilter(data?.rows?.some((r) => r.status === "invalid") ? "invalid" : "all")
