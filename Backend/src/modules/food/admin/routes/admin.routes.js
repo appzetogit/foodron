@@ -59,6 +59,8 @@ router.get('/customers/:id/contacts', checkPermission('food::customer_management
 router.patch('/customers/:id/status', checkPermission('food::customer_management::customers', 'edit'), adminController.updateCustomerStatus);
 router.patch('/customers/:id/cod-access', checkPermission('food::customer_management::customers', 'edit'), adminController.updateCustomerCodAccess);
 router.patch('/customers/cod-access/bulk', checkPermission('food::customer_management::customers', 'edit'), adminController.bulkUpdateCustomersCodAccess);
+router.get('/customers/:id/activity', checkPermission('food::customer_management::customers', 'view'), adminController.getCustomerActivity);
+router.get('/customers/:id/login-stats', checkPermission('food::customer_management::customers', 'view'), adminController.getCustomerLoginStats);
 
 // ----- Customer Role Requests -----
 
@@ -79,6 +81,7 @@ router.patch('/restaurants/complaints/:id', checkPermission('food::restaurant_ma
 // ----- Restaurants -----
 router.get('/restaurants', checkPermission('food::restaurant_management::restaurants::list', 'view'), adminController.getRestaurants);
 router.get('/dashboard-stats', checkPermission('food::dashboard', 'view'), adminController.getDashboardStats);
+router.get('/dashboard/activity-stats', checkPermission('food::dashboard', 'view'), adminController.getActivityDashboardStats);
 router.get('/reports/restaurants', checkPermission('food::report_management::restaurant_report::view', 'view'), adminController.getRestaurantReport);
 router.get('/reports/transactions', checkPermission('food::report_management::transactions', 'view'), adminController.getTransactionReport);
 router.get('/reports/tax', checkPermission('food::report_management::tax', 'view'), adminController.getTaxReport);

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import * as adminService from '../services/admin.service.js';
+import * as userActivityService from '../services/userActivity.service.js';
 import { validateCategoryListQuery, validateCategoryRejectDto, validateCategoryUpsertDto } from '../validators/category.validator.js';
 import { validateAddDeliveryBonusDto, validateBonusTransactionsQuery } from '../validators/deliveryBonus.validator.js';
 import { validateCreateOfferDto, validateUpdateOfferCartVisibilityDto, validateUpdateOfferDto, validateUpdateOfferStatusDto } from '../validators/offer.validator.js';
@@ -58,6 +59,41 @@ export async function updateCustomerStatus(req, res, next) {
             message: 'Customer status updated successfully',
             data: { customer: updated },
         });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getCustomerActivity(req, res, next) {
+    try {
+        const { id } = req.params;
+        if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid customer id' });
+        }
+        const data = await userActivityService.getUserActivityTimeline(id, req.query || {});
+        res.status(200).json({ success: true, message: 'Customer activity fetched successfully', data });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getCustomerLoginStats(req, res, next) {
+    try {
+        const { id } = req.params;
+        if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid customer id' });
+        }
+        const data = await userActivityService.getUserLoginStats(id);
+        res.status(200).json({ success: true, message: 'Customer login stats fetched successfully', data });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getActivityDashboardStats(req, res, next) {
+    try {
+        const data = await userActivityService.getActivityDashboardStats();
+        res.status(200).json({ success: true, message: 'Activity dashboard stats fetched successfully', data });
     } catch (error) {
         next(error);
     }
