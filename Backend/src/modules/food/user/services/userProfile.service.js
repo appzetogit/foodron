@@ -4,6 +4,7 @@ import { FoodUserWallet } from '../models/userWallet.model.js';
 import { uploadImageBuffer } from '../../../../services/upload.service.js';
 import mongoose from 'mongoose';
 import { normalizeAddressInput } from './userAddress.service.js';
+import { recordUserActivity } from '../../admin/services/userActivityLog.service.js';
 
 /**
  * Normalize an incoming addresses array into the canonical persisted shape.
@@ -67,7 +68,7 @@ export const getCurrentUserProfile = async (userId) => {
     };
 };
 
-export const updateCurrentUserProfile = async (userId, body) => {
+export const updateCurrentUserProfile = async (userId, body, requestMeta = {}) => {
     const user = await FoodUser.findById(userId);
     if (!user) throw new AuthError('Profile not found');
 
@@ -97,6 +98,15 @@ export const updateCurrentUserProfile = async (userId, body) => {
     }
 
     await user.save();
+
+    await recordUserActivity({
+        userId,
+        eventType: 'profile_update',
+        metadata: { changedFields: Object.keys(body) },
+        ip: requestMeta.ip,
+        userAgent: requestMeta.userAgent,
+    });
+
     return { user: user.toObject() };
 };
 
@@ -113,7 +123,7 @@ export const uploadCurrentUserProfileImage = async (userId, file) => {
     return { profileImage: user.profileImage, user: user.toObject() };
 };
 
-export const deleteCurrentUserAccount = async (userId) => {
+export const deleteCurrentUserAccount = async (userId, requestMeta = {}) => {
     const user = await FoodUser.findById(userId);
     if (!user) throw new AuthError('Profile not found');
 
@@ -126,6 +136,13 @@ export const deleteCurrentUserAccount = async (userId) => {
     // Invalidate/delete all active refresh tokens for this user
     const { FoodRefreshToken } = await import('../../../../core/refreshTokens/refreshToken.model.js');
     await FoodRefreshToken.deleteMany({ userId });
+
+    await recordUserActivity({
+        userId,
+        eventType: 'account_delete',
+        ip: requestMeta.ip,
+        userAgent: requestMeta.userAgent,
+    });
 
     return { success: true, message: 'Account soft deleted successfully' };
 };

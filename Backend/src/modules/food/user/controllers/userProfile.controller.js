@@ -21,7 +21,10 @@ export const updateCurrentUserProfileController = async (req, res, next) => {
     try {
         const userId = req.user?.userId;
         const body = validateUserProfileUpdateDto(req.body);
-        const result = await updateCurrentUserProfile(userId, body);
+        const result = await updateCurrentUserProfile(userId, body, {
+            ip: req.ip,
+            userAgent: req.headers['user-agent'] || null,
+        });
         return sendResponse(res, 200, 'Profile updated successfully', result);
     } catch (error) {
         next(error);
@@ -41,7 +44,10 @@ export const uploadCurrentUserProfileImageController = async (req, res, next) =>
 export const deleteCurrentUserProfileController = async (req, res, next) => {
     try {
         const userId = req.user?.userId;
-        const result = await deleteCurrentUserAccount(userId);
+        const result = await deleteCurrentUserAccount(userId, {
+            ip: req.ip,
+            userAgent: req.headers['user-agent'] || null,
+        });
         return sendResponse(res, 200, 'Account deleted successfully', result);
     } catch (error) {
         next(error);

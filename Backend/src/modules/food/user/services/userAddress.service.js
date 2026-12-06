@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { FoodUser } from '../../../../core/users/user.model.js';
 import { ValidationError } from '../../../../core/auth/errors.js';
+import { recordUserActivity } from '../../admin/services/userActivityLog.service.js';
 
 const toGeoPoint = ({ latitude, longitude }) => {
     if (latitude === undefined || longitude === undefined) return undefined;
@@ -96,7 +97,7 @@ export const listAddresses = async (userId) => {
     return { addresses: user?.addresses || [] };
 };
 
-export const addAddress = async (userId, dto) => {
+export const addAddress = async (userId, dto, requestMeta = {}) => {
     const user = await FoodUser.findById(userId).select('addresses');
     if (!user) throw new ValidationError('User not found');
 
@@ -120,6 +121,13 @@ export const addAddress = async (userId, dto) => {
         if (address.placeId) existing.placeId = address.placeId;
         if (address.location) existing.location = address.location;
         await user.save();
+        await recordUserActivity({
+            userId,
+            eventType: 'address_create',
+            metadata: { addressId: String(existing._id) },
+            ip: requestMeta.ip,
+            userAgent: requestMeta.userAgent,
+        });
         return { address: existing.toObject() };
     }
 
@@ -131,10 +139,17 @@ export const addAddress = async (userId, dto) => {
     user.addresses.push(address);
     await user.save();
     const saved = user.addresses[user.addresses.length - 1];
+    await recordUserActivity({
+        userId,
+        eventType: 'address_create',
+        metadata: { addressId: String(saved._id) },
+        ip: requestMeta.ip,
+        userAgent: requestMeta.userAgent,
+    });
     return { address: saved.toObject() };
 };
 
-export const updateAddress = async (userId, addressId, dto) => {
+export const updateAddress = async (userId, addressId, dto, requestMeta = {}) => {
     if (!mongoose.Types.ObjectId.isValid(addressId)) {
         throw new ValidationError('Invalid address id');
     }
@@ -161,10 +176,17 @@ export const updateAddress = async (userId, addressId, dto) => {
     if (location) address.location = location;
 
     await user.save();
+    await recordUserActivity({
+        userId,
+        eventType: 'address_update',
+        metadata: { addressId: String(addressId) },
+        ip: requestMeta.ip,
+        userAgent: requestMeta.userAgent,
+    });
     return { address: address.toObject() };
 };
 
-export const deleteAddress = async (userId, addressId) => {
+export const deleteAddress = async (userId, addressId, requestMeta = {}) => {
     if (!mongoose.Types.ObjectId.isValid(addressId)) {
         throw new ValidationError('Invalid address id');
     }
@@ -189,10 +211,17 @@ export const deleteAddress = async (userId, addressId) => {
     }
 
     await user.save();
+    await recordUserActivity({
+        userId,
+        eventType: 'address_delete',
+        metadata: { addressId: String(addressId) },
+        ip: requestMeta.ip,
+        userAgent: requestMeta.userAgent,
+    });
     return { success: true };
 };
 
-export const setDefaultAddress = async (userId, addressId) => {
+export const setDefaultAddress = async (userId, addressId, requestMeta = {}) => {
     if (!mongoose.Types.ObjectId.isValid(addressId)) {
         throw new ValidationError('Invalid address id');
     }
@@ -206,6 +235,14 @@ export const setDefaultAddress = async (userId, addressId) => {
         a.isDefault = String(a._id) === String(addressId);
     });
     await user.save();
+
+    await recordUserActivity({
+        userId,
+        eventType: 'address_set_default',
+        metadata: { addressId: String(addressId) },
+        ip: requestMeta.ip,
+        userAgent: requestMeta.userAgent,
+    });
 
     const updated = user.addresses.id(addressId);
     return { address: updated?.toObject() };
