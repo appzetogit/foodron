@@ -622,11 +622,18 @@ export default function SignupStep2() {
     removeFileFromDB(docType)
   }
 
+  const isNoLicenceVehicle = (v) => {
+    const cat = (porterVehicles.find((p) => p.id === v.vehicleId)?.category || v.category || "").toLowerCase();
+    return cat === "bicycle" || cat === "electric_bike" || cat === "electric bike";
+  };
+
+  const vehiclesRequireDl = (signupDetails.vehicles || []).some((v) => !isNoLicenceVehicle(v));
+
   const isFormValid = () => {
     if (!hasDocumentValue(documents.profilePhoto, uploadedDocs.profilePhoto)) return false;
     if (!hasDocumentValue(documents.aadharPhoto, uploadedDocs.aadharPhoto)) return false;
     if (!hasDocumentValue(documents.panPhoto, uploadedDocs.panPhoto)) return false;
-    if (!hasDocumentValue(documents.drivingLicensePhoto, uploadedDocs.drivingLicensePhoto)) return false;
+    if (vehiclesRequireDl && !hasDocumentValue(documents.drivingLicensePhoto, uploadedDocs.drivingLicensePhoto)) return false;
 
     let hasAllVehicleDocs = true;
     (signupDetails.vehicles || []).forEach(v => {
@@ -643,9 +650,9 @@ export default function SignupStep2() {
           : null)
       if (!master) return;
       if (!hasDocumentValue(documents[`vehiclePhoto_${v.id}`], uploadedDocs[`vehiclePhoto_${v.id}`])) hasAllVehicleDocs = false;
-      if (!hasDocumentValue(documents[`rc_${v.id}`], uploadedDocs[`rc_${v.id}`])) hasAllVehicleDocs = false;
-      if (!hasDocumentValue(documents[`insurance_${v.id}`], uploadedDocs[`insurance_${v.id}`])) hasAllVehicleDocs = false;
-      
+      if (!isNoLicenceVehicle(v) && !hasDocumentValue(documents[`rc_${v.id}`], uploadedDocs[`rc_${v.id}`])) hasAllVehicleDocs = false;
+      if (!isNoLicenceVehicle(v) && !hasDocumentValue(documents[`insurance_${v.id}`], uploadedDocs[`insurance_${v.id}`])) hasAllVehicleDocs = false;
+
       const reqDocs = master.requiredDocuments || [];
       if (reqDocs.includes('fitness') && !hasDocumentValue(documents[`fitness_${v.id}`], uploadedDocs[`fitness_${v.id}`])) hasAllVehicleDocs = false;
       if (reqDocs.includes('pollution') && !hasDocumentValue(documents[`pollution_${v.id}`], uploadedDocs[`pollution_${v.id}`])) hasAllVehicleDocs = false;
@@ -904,7 +911,7 @@ export default function SignupStep2() {
           <DocumentUpload docType="profilePhoto" label="Profile Photo" required={true} />
           <DocumentUpload docType="aadharPhoto" label="Aadhar Card Photo" required={true} />
           <DocumentUpload docType="panPhoto" label="PAN Card Photo" required={true} />
-          <DocumentUpload docType="drivingLicensePhoto" label="Driving License Photo" required={true} />
+          {vehiclesRequireDl && <DocumentUpload docType="drivingLicensePhoto" label="Driving License Photo" required={true} />}
 
           {signupDetails.vehicles && signupDetails.vehicles.length > 0 && (
              <div className="pt-6 mt-6 border-t border-gray-200">
@@ -941,8 +948,8 @@ export default function SignupStep2() {
                         </div>
                         
                         <DocumentUpload docType={`vehiclePhoto_${v.id}`} label={`${displayName} Photo`} required={true} />
-                        <DocumentUpload docType={`rc_${v.id}`} label="RC (Registration Certificate)" required={true} />
-                        <DocumentUpload docType={`insurance_${v.id}`} label="Vehicle Insurance" required={true} />
+                        {!isNoLicenceVehicle(v) && <DocumentUpload docType={`rc_${v.id}`} label="RC (Registration Certificate)" required={true} />}
+                        {!isNoLicenceVehicle(v) && <DocumentUpload docType={`insurance_${v.id}`} label="Vehicle Insurance" required={true} />}
                         {reqDocs.includes('fitness') && (
                            <DocumentUpload docType={`fitness_${v.id}`} label="Fitness Certificate" required={true} />
                         )}

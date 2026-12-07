@@ -435,8 +435,15 @@ export const registerDeliveryPartner = async (payload, files, options = {}) => {
                         .map((v) => [String(v?.vehicleNumber || '').toUpperCase(), v])
                         .filter(([num]) => Boolean(num))
                 );
+                // Bicycles/e-bikes have no vehicle number; fall back to vehicleId or category match.
+                const priorById = new Map(priorSnap.driverVehicles.map((v) => [String(v?.vehicleId || v?.id || ''), v]).filter(([k]) => Boolean(k)));
+                const priorByCategory = new Map(priorSnap.driverVehicles.map((v) => [String(v?.category || '').toLowerCase(), v]).filter(([k]) => Boolean(k)));
                 vehicles = vehicles.map((vehicle) => {
-                    const prior = priorByNumber.get(String(vehicle.vehicleNumber || '').toUpperCase());
+                    const numKey = String(vehicle.vehicleNumber || '').toUpperCase();
+                    const prior = (numKey && priorByNumber.get(numKey))
+                        || priorById.get(String(vehicle.vehicleId || vehicle.id || ''))
+                        || (!numKey && priorByCategory.get(String(vehicle.category || '').toLowerCase()))
+                        || null;
                     if (!prior) return vehicle;
                     return {
                         ...vehicle,
