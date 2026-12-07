@@ -746,7 +746,7 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order: orderProp
                 const packagingFeeAmt = Number(order.packagingFee ?? 0);
                 const gross = subtotal + packagingFeeAmt;
                 const restaurantGstOnPayout = Number(order.restaurantGstOnPayout ?? order.pricing?.restaurantGstOnPayout ?? 0);
-                const restaurantGstRate = Number(order.restaurantGstRate ?? order.pricing?.restaurantGstRate ?? 0);
+                const restaurantGstRate = Number(order.payoutGstRate ?? order.pricing?.payoutGstRate ?? order.restaurantGstRate ?? order.pricing?.restaurantGstRate ?? 0);
                 if (commission <= 0 && commissionPct <= 0 && restaurantDeliveryFee <= 0 && restaurantGstOnPayout <= 0) return null;
                 const netPayable = Math.max(
                   0,
