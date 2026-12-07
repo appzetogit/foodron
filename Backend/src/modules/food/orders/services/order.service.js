@@ -3056,7 +3056,7 @@ export async function createOrder(userId, dto) {
   // (subtotal + packaging − restaurant-funded delivery − commission − restaurant-borne
   // discount share), same formula as foodTransaction.service.js's createInitialTransaction,
   // so order.pricing and the settled transaction always agree.
-  const payoutGstRate = Math.max(0, Number(feeDoc?.payoutGstRate || 0));
+  const payoutGstRate = Math.max(0, Number(calcFeeDoc?.payoutGstRate || 0));
   const restaurantNetBeforeGst = Math.max(
     0,
     foodCommissionSubtotal +
