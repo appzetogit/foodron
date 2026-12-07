@@ -1,4 +1,5 @@
 import { FoodRestaurant } from '../models/restaurant.model.js';
+import { FoodOrder } from '../../orders/models/order.model.js';
 import { FoodRestaurantWallet, ensureRestaurantWallet } from '../models/restaurantWallet.model.js';
 import { FoodReferralSettings } from '../../admin/models/referralSettings.model.js';
 import { FoodReferralLog } from '../../admin/models/referralLog.model.js';
@@ -2789,6 +2790,64 @@ export const getApprovedRestaurantByIdOrSlug = async (idOrSlug) => {
         ...doc,
         rating: normalizeRatingValue(doc.rating),
         totalRatings: normalizeTotalRatingsValue(doc.totalRatings)
+    };
+};
+
+// Public name only: "Rahul S." — never expose a customer's full name, phone or email.
+export const maskReviewerName = (name) => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'Fudron user';
+    return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+};
+
+export const listPublicRestaurantReviews = async (idOrSlug, query = {}) => {
+    const restaurant = await getApprovedRestaurantByIdOrSlug(idOrSlug);
+    if (!restaurant) return null;
+
+    const limit = Math.min(Math.max(parseInt(query.limit, 10) || 20, 1), 50);
+    const page = Math.max(parseInt(query.page, 10) || 1, 1);
+    const filter = {
+        restaurantId: restaurant._id,
+        orderStatus: 'delivered',
+        'ratings.restaurant.rating': { $gte: 1 }
+    };
+
+    const [docs, total, breakdownRows] = await Promise.all([
+        FoodOrder.find(filter)
+            .sort({ 'ratings.restaurant.ratedAt': -1, createdAt: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .populate('userId', 'name')
+            .select('userId ratings.restaurant createdAt')
+            .lean(),
+        FoodOrder.countDocuments(filter),
+        FoodOrder.aggregate([
+            { $match: filter },
+            { $group: { _id: { $round: ['$ratings.restaurant.rating', 0] }, count: { $sum: 1 } } }
+        ])
+    ]);
+
+    const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const row of breakdownRows) {
+        if (breakdown[row._id] !== undefined) breakdown[row._id] = row.count;
+    }
+
+    return {
+        restaurant: {
+            _id: restaurant._id,
+            restaurantName: restaurant.restaurantName,
+            rating: restaurant.rating,
+            totalRatings: restaurant.totalRatings
+        },
+        breakdown,
+        reviews: docs.map((d) => ({
+            _id: d._id,
+            userName: maskReviewerName(d.userId?.name),
+            rating: Number(d.ratings.restaurant.rating),
+            comment: String(d.ratings.restaurant.comment || '').trim(),
+            ratedAt: d.ratings.restaurant.ratedAt || d.createdAt
+        })),
+        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
     };
 };
 

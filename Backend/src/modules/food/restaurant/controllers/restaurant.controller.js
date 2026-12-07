@@ -2,6 +2,7 @@ import {
     registerRestaurant,
     listApprovedRestaurants,
     getApprovedRestaurantByIdOrSlug,
+    listPublicRestaurantReviews,
     getCurrentRestaurantProfile,
     updateRestaurantProfile,
     updateRestaurantAcceptingOrders,
@@ -114,6 +115,18 @@ export const getApprovedRestaurantController = async (req, res, next) => {
             return res.status(404).json({ success: false, message: 'Restaurant not found' });
         }
         return sendResponse(res, 200, 'Restaurant fetched successfully', { restaurant });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const listPublicRestaurantReviewsController = async (req, res, next) => {
+    try {
+        const data = await listPublicRestaurantReviews(req.params.id, req.query);
+        if (!data) {
+            return res.status(404).json({ success: false, message: 'Restaurant not found' });
+        }
+        return sendResponse(res, 200, 'Reviews fetched successfully', data);
     } catch (error) {
         next(error);
     }

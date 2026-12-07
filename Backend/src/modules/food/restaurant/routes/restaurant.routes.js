@@ -8,6 +8,7 @@ import {
     listApprovedRestaurantsController,
     listUnder99RestaurantsController,
     getApprovedRestaurantController,
+    listPublicRestaurantReviewsController,
     listPublicOffersController,
     getCurrentRestaurantController,
     updateRestaurantProfileController,
@@ -178,7 +179,8 @@ router.get('/restaurants/under-99', (req, res, next) => {
     return cacheResponse(300, 'restaurants_under_99')(req, res, next);
 }, listUnder99RestaurantsController);
 router.get('/restaurants/:id', cacheResponse(600, 'restaurant_detail'), getApprovedRestaurantController);
-router.get('/restaurants/:id/menu-discount', getPublicRestaurantMenuDiscountController);
+router.get('/restaurants/:id/reviews', cacheResponse(120, 'restaurant_reviews'), listPublicRestaurantReviewsController);
+router.get('/restaurants/:id/menu-discount',getPublicRestaurantMenuDiscountController);
 router.get('/restaurants/:id/menu', cacheResponse(600, 'restaurant_menu'), getPublicRestaurantMenuController);
 router.get('/restaurants/:id/outlet-timings', cacheResponse(600, 'restaurant_timings'), getOutletTimingsByRestaurantIdController);
 router.get('/offers', optionalAuthMiddleware, listPublicOffersController);

@@ -1,11 +1,13 @@
 import { Clock, MapPin, Star, Utensils, Leaf, Info } from "lucide-react";
-import { Badge } from "@food/components/ui/badge";
+import { useState } from "react";
+import RestaurantReviewsDialog from "./RestaurantReviewsDialog";
 
 export default function RestaurantDetailsSummary({
   restaurant,
   isRestaurantOffline,
   isOutOfService,
 }) {
+  const [reviewsOpen, setReviewsOpen] = useState(false);
   const cuisines = Array.isArray(restaurant?.cuisines) && restaurant.cuisines.length > 0
     ? restaurant.cuisines.slice(0, 3).join(" • ")
     : restaurant?.topCategory || restaurant?.cuisine || "Multi-cuisine";
@@ -38,7 +40,12 @@ export default function RestaurantDetailsSummary({
             </div>
 
             {/* Rating Box */}
-            <div className="flex flex-col items-center justify-center bg-green-700 rounded-lg p-1.5 shadow-sm shrink-0 min-w-[60px]">
+            <button
+              type="button"
+              onClick={() => setReviewsOpen(true)}
+              aria-label="View ratings and reviews"
+              className="flex flex-col items-center justify-center bg-green-700 hover:bg-green-800 rounded-lg p-1.5 shadow-sm shrink-0 min-w-[60px] cursor-pointer transition-colors"
+            >
               <div className="flex items-center gap-1 text-white font-extrabold text-sm">
                 <span className="leading-none pt-0.5">{rating}</span>
                 <Star className="h-3.5 w-3.5 fill-white" />
@@ -47,8 +54,15 @@ export default function RestaurantDetailsSummary({
               <span className="text-[9px] text-white font-bold tracking-wide uppercase">
                  {reviewsCount.replace('ratings', 'rating')}
               </span>
-            </div>
+            </button>
           </div>
+
+          <RestaurantReviewsDialog
+            open={reviewsOpen}
+            onOpenChange={setReviewsOpen}
+            restaurantId={restaurant?.mongoId || restaurant?.id}
+            restaurantName={restaurant?.name}
+          />
 
           {/* Badges Row */}
           <div className="flex flex-wrap items-center gap-2 mt-4">

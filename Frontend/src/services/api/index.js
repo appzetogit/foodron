@@ -1915,6 +1915,9 @@ export const restaurantAPI = {
   getRestaurantById: (id, config = {}) =>
     apiClient.get(`/food/restaurant/restaurants/${String(id)}`, { ...config }),
   /** Public: discount currently applied to a restaurant's menu (uncached, date-window aware) */
+  /** Public: customer ratings + feedback for a restaurant (paginated) */
+  getPublicRestaurantReviews: (id, params = {}) =>
+    apiClient.get(`/food/restaurant/restaurants/${String(id)}/reviews`, { params }),
   getPublicMenuDiscount: (id, config = {}) =>
     apiClient.get(`/food/restaurant/restaurants/${String(id)}/menu-discount`, { ...config }),
   /** Public: get approved menu by restaurant id or slug */

@@ -7,6 +7,7 @@ import { Button } from "@food/components/ui/button";
 import { RestaurantGridSkeleton, LoadingSkeletonRegion } from "@food/components/ui/loading-skeletons";
 import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailability";
 import RestaurantImageCarousel from "./RestaurantImageCarousel";
+import RestaurantReviewsDialog from "../restaurant-details/RestaurantReviewsDialog";
 
 const FoodRestaurantCard = memo(({ 
   restaurant, 
@@ -32,6 +33,8 @@ const FoodRestaurantCard = memo(({
     ignoreOperationalStatus: false,
   });
   const favorite = isFavorite(restaurantSlug);
+  const hasRating = Number(restaurant.rating) > 0;
+  const [reviewsOpen, setReviewsOpen] = React.useState(false);
 
   return (
     <div
@@ -97,12 +100,22 @@ const FoodRestaurantCard = memo(({
               <h3 className="line-clamp-1 text-[13px] sm:text-[15px] font-bold text-gray-900 dark:text-white leading-tight group-hover:text-[#FF0000] transition-colors duration-300">
                 {restaurant.name}
               </h3>
-              <div className="flex items-center justify-center gap-0.5 bg-green-700 text-white px-1.5 py-0.5 rounded-[6px] shrink-0 shadow-sm">
+              <button
+                type="button"
+                onClick={(event) => {
+                  if (!hasRating) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setReviewsOpen(true);
+                }}
+                aria-label="View ratings and reviews"
+                className="flex items-center justify-center gap-0.5 bg-green-700 hover:bg-green-800 text-white px-1.5 py-0.5 rounded-[6px] shrink-0 shadow-sm"
+              >
                 <span className="text-[10px] sm:text-[11px] font-bold tracking-tight">
-                  {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                  {hasRating ? Number(restaurant.rating).toFixed(1) : "NEW"}
                 </span>
-                {Number(restaurant.rating) > 0 && <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-white text-white" strokeWidth={0} />}
-              </div>
+                {hasRating && <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-white text-white" strokeWidth={0} />}
+              </button>
             </div>
 
             <div className="flex justify-between items-center text-[11px] sm:text-xs text-gray-500 dark:text-gray-400">
@@ -120,6 +133,14 @@ const FoodRestaurantCard = memo(({
 
         </Link>
       </div>
+      {reviewsOpen && (
+        <RestaurantReviewsDialog
+          open
+          onOpenChange={setReviewsOpen}
+          restaurantId={restaurant?.mongoId || restaurant?._id || restaurantSlug}
+          restaurantName={restaurant?.name}
+        />
+      )}
     </div>
   );
 });
