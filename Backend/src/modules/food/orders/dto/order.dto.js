@@ -102,6 +102,7 @@ export function shapeMenuDiscountInfo(info, role = "USER") {
 
 function slimPricing(pricing, role = "USER") {
   if (!pricing || typeof pricing !== "object") return undefined;
+  const audience = String(role || "").toUpperCase();
   return {
     subtotal: pricing.subtotal,
     itemTotal: pricing.itemTotal,
@@ -113,7 +114,10 @@ function slimPricing(pricing, role = "USER") {
     couponDiscount: pricing.couponDiscount,
     menuDiscount: pricing.menuDiscount,
     menuDiscountInfo: shapeMenuDiscountInfo(pricing.menuDiscountInfo, role),
-    restaurantCommission: pricing.restaurantCommission,
+    // Restaurant's commission/payout split is internal finance — never shown to the customer.
+    ...(audience === "ADMIN" || audience === "RESTAURANT"
+      ? { restaurantCommission: pricing.restaurantCommission }
+      : {}),
     total: pricing.total,
     deliveryDistanceKm: pricing.deliveryDistanceKm,
     appliedCoupon: pricing.appliedCoupon,
@@ -273,7 +277,7 @@ export function toOrderListItemDto(orderLike, { role = "USER" } = {}) {
     activatedAt: o.activatedAt,
     deliveredAt: o.deliveredAt || o.deliveryState?.deliveredAt || null,
     items: slimItems(o.items),
-    pricing: slimPricing(o.pricing),
+    pricing: slimPricing(o.pricing, role),
     payment: slimPayment(o.payment),
     paymentMethod: o.payment?.method || o.paymentMethod,
     deliveryAddress: o.deliveryAddress || o.address,

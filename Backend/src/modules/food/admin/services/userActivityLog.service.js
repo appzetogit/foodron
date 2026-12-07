@@ -14,13 +14,18 @@ export const recordUserActivity = async ({ userId, eventType, metadata = {}, ip 
     }
 };
 
-const KNOWN_EVENT_TYPES = new Set(FoodUserActivityLog.schema.path('eventType').enumValues);
+// Client-submitted events may ONLY ever land as one of these — never the security/audit event
+// types below (login, profile_update, address_*, account_delete, logout), which are recorded
+// exclusively by trusted server-side code via recordUserActivity. Without this allowlist a
+// client could POST eventType: "login" and forge its own audit trail.
+const CLIENT_ALLOWED_EVENT_TYPES = new Set(['screen_view', 'app_event']);
 
 /**
  * Client-submitted events (Flutter screen_view/app_event). Unlike recordUserActivity,
- * this trusts no client-chosen eventType blindly — anything outside the schema enum is
- * mapped to 'app_event' with the original string preserved, since Flutter's event names
- * aren't backend-reviewed and a hard 400 would just drop telemetry on the floor.
+ * this trusts no client-chosen eventType blindly — anything outside the client-allowed set
+ * (including server-only types like "login") is mapped to 'app_event' with the original
+ * string preserved, since Flutter's event names aren't backend-reviewed and a hard 400 would
+ * just drop telemetry on the floor.
  */
 export const ingestUserActivityEvent = async ({
     userId,
@@ -33,7 +38,7 @@ export const ingestUserActivityEvent = async ({
     platform = null,
 }) => {
     const requested = String(eventType || '').trim();
-    const resolvedType = KNOWN_EVENT_TYPES.has(requested) ? requested : 'app_event';
+    const resolvedType = CLIENT_ALLOWED_EVENT_TYPES.has(requested) ? requested : 'app_event';
     const resolvedMetadata = resolvedType === 'app_event' && requested !== 'app_event'
         ? { ...metadata, rawType: requested || null }
         : metadata;

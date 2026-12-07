@@ -43,7 +43,8 @@ const deliveryRegisterSchema = z.object({
     razorpaySignature: z.string().optional(),
     submissionType: z
         .enum(['initial', 'edit_existing', 'new_onboarding'])
-        .optional()
+        .optional(),
+    ref: z.string().optional().or(z.literal(''))
 }).superRefine((data, ctx) => {
     let hasVehicles = false;
     let vehiclesRequireDl = true;

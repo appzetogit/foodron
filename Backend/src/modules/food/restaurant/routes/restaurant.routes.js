@@ -1,6 +1,6 @@
 import express from 'express';
 import { invalidateLandingCacheOnSuccess } from '../../landing/landingCache.js';
-import { upload } from '../../../../middleware/upload.js';
+import { upload, UPLOAD_MAX_FILE_SIZE_BYTES } from '../../../../middleware/upload.js';
 import {
     registerRestaurantController,
     saveOnboardingStepController,
@@ -108,7 +108,7 @@ const handleAdvertisementUpload = (req, res, next) => {
     upload.fields([{ name: 'image', maxCount: 1 }])(req, res, (err) => {
         if (!err) return next();
         if (err?.code === 'LIMIT_FILE_SIZE') {
-            return sendError(res, 400, 'File size too large. Maximum 5MB allowed per file.');
+            return sendError(res, 400, `File size too large. Maximum ${Math.round(UPLOAD_MAX_FILE_SIZE_BYTES / 1024 / 1024)}MB allowed per file.`);
         }
         if (err?.code === 'LIMIT_UNEXPECTED_FILE') {
             return sendError(res, 400, 'Unexpected file field. Use image uploads only.');

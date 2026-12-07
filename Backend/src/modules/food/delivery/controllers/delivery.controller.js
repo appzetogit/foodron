@@ -42,11 +42,30 @@ export const getSignupVehicleCatalogController = async (req, res, next) => {
     }
 };
 
+// Mirrors validateDeliveryRegisterDto's requiresDl logic: bicycles/electric bikes never need a DL.
+const registrationRequiresDrivingLicense = (validated) => {
+    let vehicles = validated?.vehicles;
+    if (typeof vehicles === 'string') {
+        try { vehicles = JSON.parse(vehicles); } catch { vehicles = []; }
+    }
+    if (Array.isArray(vehicles) && vehicles.length > 0) {
+        return vehicles.some((v) => {
+            const cat = String(v?.category || '').toLowerCase();
+            return cat !== 'bicycle' && cat !== 'electric bike' && cat !== 'electric_bike';
+        });
+    }
+    const vehicleType = String(validated?.vehicleType || '').toLowerCase();
+    return vehicleType !== 'bicycle' && vehicleType !== 'electric_bike';
+};
+
 export const registerDeliveryPartnerController = async (req, res, next) => {
     try {
         const validated = validateDeliveryRegisterDto(req.body);
-        
-        const requiredFiles = ['profilePhoto', 'aadharPhoto', 'panPhoto', 'drivingLicensePhoto'];
+
+        const requiredFiles = ['profilePhoto', 'aadharPhoto', 'panPhoto'];
+        if (registrationRequiresDrivingLicense(validated)) {
+            requiredFiles.push('drivingLicensePhoto');
+        }
         const submissionType = String(validated?.submissionType || req.body?.submissionType || '')
             .trim()
             .toLowerCase();

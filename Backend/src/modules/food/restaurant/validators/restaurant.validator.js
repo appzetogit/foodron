@@ -71,6 +71,7 @@ const restaurantRegisterSchema = z.object({
     latitude: z.string().optional(),
     longitude: z.string().optional(),
     zoneId: z.string().optional(),
+    serviceAreaId: z.string().optional().or(z.literal('')),
     cuisines: z
         .string()
         .optional()
@@ -162,6 +163,7 @@ const onboardingStep1Schema = z.object({
     latitude: z.string().optional(),
     longitude: z.string().optional(),
     zoneId: z.string().min(1, 'Zone is required'),
+    serviceAreaId: z.string().optional().or(z.literal('')),
 });
 
 const onboardingStep2Schema = z.object({

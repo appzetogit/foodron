@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { FoodDeliveryPartner } from '../models/deliveryPartner.model.js';
 import { FoodServiceArea } from '../../admin/models/serviceArea.model.js';
+import { FoodZone } from '../../admin/models/zone.model.js';
 import { FoodDeliveryCashDeposit } from '../models/foodDeliveryCashDeposit.model.js';
 import { DeliverySupportTicket } from '../models/supportTicket.model.js';
 import { DeliveryBonusTransaction } from '../../admin/models/deliveryBonusTransaction.model.js';
@@ -87,19 +88,33 @@ export const validateUniqueDocuments = async (payload, excludeUserId = null) => 
 
 /**
  * For public document validation during rejected reapply (Edit Existing / Create New),
- *  partner so they can reuse their own PAN/Aadhaar/DL.
+ * excludes the caller's own prior partner record so they can reuse their own PAN/Aadhaar/DL.
  * Never excludes approved partners via the public path (auth path uses req.user).
+ *
+ * Phone number alone does NOT prove ownership (anyone can type a phone they don't own) — this
+ * only excludes a partner when at least one submitted document number actually matches what's
+ * already on file for that phone, which an attacker who merely knows the phone cannot forge.
  */
 export const resolveDocumentValidationExcludePartnerId = async (body = {}) => {
     const phoneDigits = String(body?.phone || '')
         .replace(/\D/g, '')
         .slice(-10);
     const rawPartnerId = body?.partnerId || body?.excludePartnerId || null;
+    const normalizedDL = body?.drivingLicenseNumber
+        ? String(body.drivingLicenseNumber).replace(/\s+/g, '').toUpperCase()
+        : null;
+    const normalizedPAN = body?.panNumber ? String(body.panNumber).trim().toUpperCase() : null;
+    const normalizedAadhar = body?.aadharNumber ? String(body.aadharNumber).replace(/\D/g, '') : null;
+
+    const docsMatch = (partner) =>
+        (normalizedDL && partner.drivingLicenseNumber === normalizedDL) ||
+        (normalizedPAN && partner.panNumber === normalizedPAN) ||
+        (normalizedAadhar && partner.aadharNumber === normalizedAadhar);
 
     let partner = null;
     if (rawPartnerId && mongoose.Types.ObjectId.isValid(String(rawPartnerId))) {
         partner = await FoodDeliveryPartner.findById(rawPartnerId)
-            .select('_id phone status')
+            .select('_id phone status drivingLicenseNumber panNumber aadharNumber')
             .lean();
         if (partner && phoneDigits) {
             const partnerPhone = String(partner.phone || '')
@@ -110,17 +125,23 @@ export const resolveDocumentValidationExcludePartnerId = async (body = {}) => {
                 partner = null;
             }
         }
+        // A bare partnerId guess (with or without a matching phone) proves nothing on its own —
+        // still require at least one real document match before trusting this identity claim.
+        if (partner && !docsMatch(partner)) {
+            partner = null;
+        }
     }
 
     if (!partner && phoneDigits) {
-        partner = await FoodDeliveryPartner.findOne({
+        const candidates = await FoodDeliveryPartner.find({
             $or: [
                 { phone: phoneDigits },
                 { phone: { $regex: `${phoneDigits}$` } }
             ]
         })
-            .select('_id phone status')
+            .select('_id phone status drivingLicenseNumber panNumber aadharNumber')
             .lean();
+        partner = candidates.find(docsMatch) || null;
     }
 
     if (!partner) return null;
@@ -139,7 +160,7 @@ export const registerDeliveryPartner = async (payload, files, options = {}) => {
         name, phone, email, countryCode, address, city, state,
         zoneId, serviceAreaId,
         vehicleType, vehicleName, vehicleNumber, drivingLicenseNumber, panNumber, aadharNumber,
-        fcmToken, platform, razorpayOrderId, razorpayPaymentId, razorpaySignature
+        fcmToken, platform, razorpayOrderId, razorpayPaymentId, razorpaySignature, ref
     } = payload;
     const requestedType = String(payload?.submissionType || '').trim().toLowerCase();
 
@@ -290,22 +311,32 @@ export const registerDeliveryPartner = async (payload, files, options = {}) => {
         vehicleImage: images.vehicleImage || priorSnap.vehicleImage || partner?.vehicleImage
     };
 
-    if (
-        !mergedImages.profilePhoto ||
-        !mergedImages.aadharPhoto ||
-        !mergedImages.panPhoto ||
-        !mergedImages.drivingLicensePhoto
-    ) {
-        throw new ValidationError(
-            'Missing required document photos: profilePhoto, aadharPhoto, panPhoto, drivingLicensePhoto'
-        );
+    // Bicycles/electric bikes never need a driving license (mirrors the DTO's requiresDl logic).
+    const dlRequiringVehicle = signupVehicles.length
+        ? signupVehicles.some((v) => {
+            const cat = String(v?.category || '').toLowerCase();
+            return cat !== 'bicycle' && cat !== 'electric bike' && cat !== 'electric_bike';
+        })
+        : !['bicycle', 'electric_bike'].includes(String(vehicleType || '').toLowerCase());
+
+    const missingCore = ['profilePhoto', 'aadharPhoto', 'panPhoto'].filter((f) => !mergedImages[f]);
+    if (dlRequiringVehicle && !mergedImages.drivingLicensePhoto) {
+        missingCore.push('drivingLicensePhoto');
+    }
+    if (missingCore.length) {
+        throw new ValidationError(`Missing required document photos: ${missingCore.join(', ')}`);
     }
 
     // Data-filtering tags only (chosen at onboarding) — never used for order dispatch,
     // which stays based on the partner's live location.
-    const normalizedZoneId = zoneId && mongoose.Types.ObjectId.isValid(String(zoneId))
-        ? new mongoose.Types.ObjectId(String(zoneId))
-        : undefined;
+    if (!zoneId || !mongoose.Types.ObjectId.isValid(String(zoneId))) {
+        throw new ValidationError('Invalid zone selected');
+    }
+    const normalizedZoneId = new mongoose.Types.ObjectId(String(zoneId));
+    const zoneExists = await FoodZone.exists({ _id: normalizedZoneId });
+    if (!zoneExists) {
+        throw new ValidationError('Invalid zone selected');
+    }
     let normalizedServiceAreaId;
     if (serviceAreaId && mongoose.Types.ObjectId.isValid(String(serviceAreaId))) {
         if (normalizedZoneId) {
@@ -343,6 +374,7 @@ export const registerDeliveryPartner = async (payload, files, options = {}) => {
         ...mergedImages
     };
 
+    const isNewPartner = !partner;
     if (partner) {
         Object.assign(partner, partnerData);
         partner.rejectionReason = undefined;
@@ -353,6 +385,24 @@ export const registerDeliveryPartner = async (payload, files, options = {}) => {
         partner.isActive = false;
     } else {
         partner = await FoodDeliveryPartner.create(partnerData);
+    }
+
+    // Resolve an incoming referral code on first-time signup only (never on reapply/edit).
+    const refCode = String(ref || '').trim();
+    if (isNewPartner && refCode) {
+        const referrer = mongoose.Types.ObjectId.isValid(refCode)
+            ? await FoodDeliveryPartner.findOne({
+                $or: [{ _id: refCode }, { referralCode: refCode }],
+                _id: { $ne: partner._id },
+            }).select('_id').lean()
+            : await FoodDeliveryPartner.findOne({
+                referralCode: refCode,
+                _id: { $ne: partner._id },
+            }).select('_id').lean();
+        if (referrer) {
+            partner.referredBy = referrer._id;
+            await FoodDeliveryPartner.updateOne({ _id: referrer._id }, { $inc: { referralCount: 1 } }).catch(() => {});
+        }
     }
 
     // Update FCM token if provided (single-device seed on registration)

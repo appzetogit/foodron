@@ -115,7 +115,26 @@ export const getPublicAdvertisementsController = async (req, res, next) => {
     }
 };
 
-/** Public: count an ad impression/click (user app). Only live ads are counted. */
+// Dedupes repeated track calls for the same (ip, ad, event) within a short window so a script
+// hammering this public endpoint can't trivially inflate impressions/clicks. Best-effort only —
+// an attacker rotating IPs defeats this, but it stops the trivial "call it in a loop" case.
+const AD_TRACK_DEDUPE_MS = 60 * 1000;
+const recentAdTracks = new Map();
+
+const isDuplicateAdTrack = (key) => {
+    const now = Date.now();
+    const last = recentAdTracks.get(key);
+    if (last && now - last < AD_TRACK_DEDUPE_MS) return true;
+    recentAdTracks.set(key, now);
+    if (recentAdTracks.size > 5000) {
+        for (const [k, t] of recentAdTracks) {
+            if (now - t > AD_TRACK_DEDUPE_MS) recentAdTracks.delete(k);
+        }
+    }
+    return false;
+};
+
+/** Public: count an ad impression/click (user app). Only live ads are counted, deduped per IP+ad+event. */
 export const trackAdvertisementController = async (req, res, next) => {
     try {
         const { id } = req.params;
@@ -124,6 +143,12 @@ export const trackAdvertisementController = async (req, res, next) => {
         if (!field || !mongoose.Types.ObjectId.isValid(String(id))) {
             return sendResponse(res, 400, 'Invalid advertisement or event', {});
         }
+
+        const dedupeKey = `${req.ip}:${id}:${field}`;
+        if (isDuplicateAdTrack(dedupeKey)) {
+            return sendResponse(res, 200, 'Tracked', {});
+        }
+
         await FoodAdvertisement.updateOne(
             { _id: id, status: 'Approved', isDeleted: false },
             { $inc: { [field]: 1 } }

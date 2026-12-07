@@ -11,10 +11,12 @@ const storage = multer.memoryStorage();
 // cover/menu image uploads allow up to 20) — kept here rather than raised
 // further, since this also bounds worst-case request memory now that
 // fileSize is this generous.
+export const UPLOAD_MAX_FILE_SIZE_BYTES = 200 * 1024 * 1024;
+
 export const upload = multer({
   storage,
   limits: {
-    fileSize: 200 * 1024 * 1024,
+    fileSize: UPLOAD_MAX_FILE_SIZE_BYTES,
     files: 20,
   },
 });

@@ -522,8 +522,15 @@ function chargeView(c) {
 
 function buildChargeFilter({ restaurantId, adId, from, to } = {}) {
     const f = {};
-    if (restaurantId) f.restaurantId = new mongoose.Types.ObjectId(String(restaurantId));
-    if (adId) f.advertisementId = new mongoose.Types.ObjectId(String(adId));
+    if (restaurantId && mongoose.Types.ObjectId.isValid(String(restaurantId))) {
+        f.restaurantId = new mongoose.Types.ObjectId(String(restaurantId));
+    }
+    if (adId) {
+        if (!mongoose.Types.ObjectId.isValid(String(adId))) {
+            throw new ValidationError('Invalid advertisement id');
+        }
+        f.advertisementId = new mongoose.Types.ObjectId(String(adId));
+    }
     const dayRe = /^\d{4}-\d{2}-\d{2}$/;
     if (from && dayRe.test(from)) f.day = { ...(f.day || {}), $gte: from };
     if (to && dayRe.test(to)) f.day = { ...(f.day || {}), $lte: to };

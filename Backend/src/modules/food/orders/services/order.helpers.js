@@ -669,15 +669,13 @@ async function buildRestaurantNewOrderSocketPayload(orderDoc, fssaiWarning = nul
     0,
     subtotal + tax + packagingFee + quickRestaurantShare - discount,
   );
-  // GST on restaurant payout: admin-configured %, applied to (subtotal + packaging − commission),
-  // same base used at transaction-creation time — shown here so it's visible in the first popup.
-  const feeSettingsForGst = await FoodFeeSettings.findOne({ isActive: { $ne: false } })
-    .sort({ createdAt: -1 })
-    .lean();
-  const payoutGstRate = Number(feeSettingsForGst?.payoutGstRate || 0) || 0;
-  const restaurantNetBeforeGst = Math.max(0, subtotal + packagingFee - restaurantCommission);
+  // GST on restaurant payout: use the amount already stored on the order at creation time
+  // (order.service.js's calculateOrder), never recomputed from current settings here — fee
+  // settings can change between order placement and this popup firing, and the order's own
+  // stored figure is what every other screen (admin, Hub Finance, invoices) shows.
+  const payoutGstRate = Number(pricingSrc.payoutGstRate ?? o.payoutGstRate) || 0;
   const restaurantGstOnPayout =
-    payoutGstRate > 0 ? Math.round(restaurantNetBeforeGst * (payoutGstRate / 100) * 100) / 100 : 0;
+    Number(pricingSrc.restaurantGstOnPayout ?? o.restaurantGstOnPayout) || 0;
 
   return {
     _id: o._id,
