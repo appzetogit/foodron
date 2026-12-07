@@ -6,7 +6,7 @@ import { exportReportsToCSV, exportReportsToExcel, exportReportsToPDF, exportRep
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
 
-const EMPTY_VAT_STATS = { totalOrders: 0, totalOrderAmount: "\u20B90.00", totalTaxAmount: "\u20B90.00" }
+const EMPTY_VAT_STATS = { totalOrders: 0, totalOrderAmount: "\u20B90.00", totalTaxAmount: "\u20B90.00", totalPayoutGst: "\u20B90.00" }
 
 const parseDateRange = (value) => {
   if (!value || typeof value !== "string") return { fromDate: undefined, toDate: undefined }
@@ -50,6 +50,7 @@ export default function RestaurantVATReport() {
             totalOrder: r.orderCount,
             totalOrderAmount: r.totalIncome,
             taxAmount: r.totalTax,
+            payoutGst: r.totalPayoutGst || "₹0.00",
           }))
           setReports(mapped)
           const totalOrders = rawReports.reduce((sum, r) => sum + Number(r.orderCount || 0), 0)
@@ -57,6 +58,7 @@ export default function RestaurantVATReport() {
             totalOrders,
             totalOrderAmount: response.data.data.stats?.totalIncome || EMPTY_VAT_STATS.totalOrderAmount,
             totalTaxAmount: response.data.data.stats?.totalTax || EMPTY_VAT_STATS.totalTaxAmount,
+            totalPayoutGst: response.data.data.stats?.totalPayoutGst || EMPTY_VAT_STATS.totalPayoutGst,
           })
         } else {
           setReports([])
@@ -110,7 +112,8 @@ export default function RestaurantVATReport() {
       { key: "restaurantName", label: "Restaurant Info" },
       { key: "totalOrder", label: "Total Order" },
       { key: "totalOrderAmount", label: "Total Order Amount" },
-      { key: "taxAmount", label: "Tax Amount" },
+      { key: "taxAmount", label: "Tax Amount (GST)" },
+      { key: "payoutGst", label: "Payout Tax" },
     ]
     switch (format) {
       case "csv": exportReportsToCSV(filteredReports, headers, "restaurant_vat_report"); break
@@ -205,7 +208,7 @@ export default function RestaurantVATReport() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {/* Total Orders Card */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between">
@@ -241,12 +244,27 @@ export default function RestaurantVATReport() {
             <div className="flex items-center justify-between">
               <div className="flex-1">
                 <p className="text-sm font-bold text-slate-900 mb-1">Total Tax Amount</p>
-                <p className="text-xs text-slate-600 mb-2">Total Tax Amount</p>
+                <p className="text-xs text-slate-600 mb-2">Customer GST (on orders)</p>
                 <p className="text-3xl font-bold text-red-600">{stats.totalTaxAmount}</p>
                 <p className="text-lg font-semibold text-red-600 mt-1">{stats.totalTaxAmount}</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0">
                 <FileText className="w-7 h-7 text-purple-600" />
+              </div>
+            </div>
+          </div>
+
+          {/* Payout GST Card */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <p className="text-sm font-bold text-slate-900 mb-1">Payout Tax (GST)</p>
+                <p className="text-xs text-slate-600 mb-2">Deducted from restaurant payouts</p>
+                <p className="text-3xl font-bold text-amber-600">{stats.totalPayoutGst}</p>
+                <p className="text-lg font-semibold text-amber-600 mt-1">{stats.totalPayoutGst}</p>
+              </div>
+              <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <IndianRupee className="w-7 h-7 text-amber-600" />
               </div>
             </div>
           </div>
@@ -342,7 +360,10 @@ export default function RestaurantVATReport() {
                       Total Order Amount
                     </th>
                     <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-                      Tax Amount
+                      Tax Amount (GST)
+                    </th>
+                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
+                      Payout Tax
                     </th>
                     <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-700 uppercase tracking-wider">
                       Action
@@ -371,6 +392,9 @@ export default function RestaurantVATReport() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="text-sm font-medium text-slate-900">{report.taxAmount}</span>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="text-sm font-medium text-amber-700">{report.payoutGst}</span>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">

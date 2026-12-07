@@ -2041,6 +2041,7 @@ export async function getTaxReport(query = {}) {
                 _id: '$restaurantId',
                 totalIncome: { $sum: taxableIncomeExpr },
                 totalTax: { $sum: taxExpr },
+                totalPayoutGst: { $sum: { $ifNull: ['$pricing.restaurantGstOnPayout', 0] } },
                 orderCount: { $sum: 1 },
             },
         },
@@ -2058,6 +2059,7 @@ export async function getTaxReport(query = {}) {
                 incomeSource: { $ifNull: ['$restaurant.restaurantName', 'Unknown Restaurant'] },
                 totalIncome: 1,
                 totalTax: 1,
+                totalPayoutGst: 1,
                 orderCount: 1,
             },
         },
@@ -2067,19 +2069,23 @@ export async function getTaxReport(query = {}) {
     const stats = {
         totalIncome: 0,
         totalTax: 0,
+        totalPayoutGst: 0,
     };
 
     const reports = taxData.map((item, index) => {
         const income = Number(item.totalIncome || 0);
         const tax = Number(item.totalTax || 0);
+        const payoutGst = Number(item.totalPayoutGst || 0);
         stats.totalIncome += income;
         stats.totalTax += tax;
+        stats.totalPayoutGst += payoutGst;
         return {
             sl: index + 1,
             id: item._id,
             incomeSource: item.incomeSource,
             totalIncome: `\u20B9${income.toFixed(2)}`,
             totalTax: `\u20B9${tax.toFixed(2)}`,
+            totalPayoutGst: `\u20B9${payoutGst.toFixed(2)}`,
             orderCount: item.orderCount,
         };
     });
@@ -2089,6 +2095,7 @@ export async function getTaxReport(query = {}) {
         stats: {
             totalIncome: `\u20B9${stats.totalIncome.toFixed(2)}`,
             totalTax: `\u20B9${stats.totalTax.toFixed(2)}`,
+            totalPayoutGst: `\u20B9${stats.totalPayoutGst.toFixed(2)}`,
         },
     };
 }
