@@ -14,15 +14,19 @@ const debugError = (...args) => { }
 export default function TaxReport() {
   const [filters, setFilters] = useState({
     dateRangeType: "All Time",
+    fromDate: "",
+    toDate: "",
     calculateTax: "Percentage",
     taxRate: "Select Tax Rate",
+    taxType: "all",
     zoneId: "",
     serviceAreaId: "",
   })
   const [reports, setReports] = useState([])
   const [stats, setStats] = useState({
     totalIncome: "₹0.00",
-    totalTax: "₹0.00"
+    totalTax: "₹0.00",
+    totalPayoutGst: "₹0.00",
   })
   const [loading, setLoading] = useState(true)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -80,6 +84,9 @@ export default function TaxReport() {
       } else if (activeFilters.dateRangeType === "This Year") {
         fromDate = new Date(now.getFullYear(), 0, 1)
         toDate = new Date(now.getFullYear(), 11, 31, 23, 59, 59)
+      } else if (activeFilters.dateRangeType === "Custom") {
+        if (activeFilters.fromDate) fromDate = new Date(activeFilters.fromDate)
+        if (activeFilters.toDate) toDate = new Date(activeFilters.toDate + "T23:59:59")
       }
 
       const params = {
@@ -101,7 +108,8 @@ export default function TaxReport() {
         setReports(response.data.data.reports || [])
         setStats(response.data.data.stats || {
           totalIncome: "₹0.00",
-          totalTax: "₹0.00"
+          totalTax: "₹0.00",
+          totalPayoutGst: "₹0.00",
         })
       } else {
         setReports([])
@@ -120,13 +128,22 @@ export default function TaxReport() {
 
   useEffect(() => {
     fetchTaxReport()
-  }, [filters.dateRangeType, filters.zoneId, filters.serviceAreaId])
+  }, [filters.dateRangeType, filters.zoneId, filters.serviceAreaId, filters.fromDate, filters.toDate])
+
+  const filteredReports = filters.taxType === "all"
+    ? reports
+    : filters.taxType === "customer_gst"
+      ? reports.filter(r => parseFloat(r.totalTax?.replace(/[^0-9.]/g, "") || "0") > 0)
+      : reports.filter(r => parseFloat(r.totalPayoutGst?.replace(/[^0-9.]/g, "") || "0") > 0)
 
   const handleReset = () => {
     const defaults = {
       dateRangeType: "All Time",
+      fromDate: "",
+      toDate: "",
       calculateTax: "Percentage",
       taxRate: "Select Tax Rate",
+      taxType: "all",
       zoneId: "",
       serviceAreaId: "",
     }
@@ -195,13 +212,15 @@ export default function TaxReport() {
       { key: "sl", label: "SI" },
       { key: "incomeSource", label: "Income Source" },
       { key: "totalIncome", label: "Total Income" },
-      { key: "totalTax", label: "Total Tax" },
+      { key: "totalTax", label: "Customer GST" },
+      { key: "totalPayoutGst", label: "Payout GST" },
     ]
-    const exportRows = reports.map((report, index) => ({
+    const exportRows = filteredReports.map((report, index) => ({
       sl: report.sl || index + 1,
       incomeSource: report.incomeSource || "N/A",
       totalIncome: report.totalIncome || "\u20B90.00",
       totalTax: report.totalTax || "\u20B90.00",
+      totalPayoutGst: report.totalPayoutGst || "\u20B90.00",
     }))
     switch (format) {
       case "csv": exportReportsToCSV(exportRows, headers, "tax_report"); break
@@ -237,7 +256,7 @@ export default function TaxReport() {
             To generate you tax report please select & input following field and submit for the result.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
             <div className="relative">
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Zone
@@ -276,6 +295,22 @@ export default function TaxReport() {
 
             <div className="relative">
               <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Tax Type
+              </label>
+              <select
+                value={filters.taxType}
+                onChange={(e) => setFilters(prev => ({ ...prev, taxType: e.target.value }))}
+                className="w-full px-4 py-2.5 pr-8 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">All Tax Types</option>
+                <option value="customer_gst">Customer GST</option>
+                <option value="payout_gst">Payout GST</option>
+              </select>
+              <ChevronDown className="absolute right-2 bottom-2.5 w-4 h-4 text-slate-500 pointer-events-none" />
+            </div>
+
+            <div className="relative">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Date Range Type
               </label>
               <select
@@ -288,9 +323,33 @@ export default function TaxReport() {
                 <option value="This Week">This Week</option>
                 <option value="This Month">This Month</option>
                 <option value="This Year">This Year</option>
+                <option value="Custom">Custom Range</option>
               </select>
               <ChevronDown className="absolute right-2 bottom-2.5 w-4 h-4 text-slate-500 pointer-events-none" />
             </div>
+
+            {filters.dateRangeType === "Custom" && (
+              <>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">From Date</label>
+                  <input
+                    type="date"
+                    value={filters.fromDate}
+                    onChange={(e) => setFilters(prev => ({ ...prev, fromDate: e.target.value }))}
+                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">To Date</label>
+                  <input
+                    type="date"
+                    value={filters.toDate}
+                    onChange={(e) => setFilters(prev => ({ ...prev, toDate: e.target.value }))}
+                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </>
+            )}
 
             <div className="relative">
               <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -345,7 +404,7 @@ export default function TaxReport() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           {/* Total Income Card */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between">
@@ -363,11 +422,24 @@ export default function TaxReport() {
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-slate-600 mb-1">Total Tax</p>
+                <p className="text-sm font-medium text-slate-600 mb-1">Total Customer GST</p>
                 <p className="text-2xl font-bold text-red-600">{stats.totalTax}</p>
               </div>
               <div className="w-14 h-14 rounded-lg bg-pink-100 flex items-center justify-center">
                 <FileText className="w-8 h-8 text-purple-600" />
+              </div>
+            </div>
+          </div>
+
+          {/* Payout GST Card */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600 mb-1">Total Payout GST</p>
+                <p className="text-2xl font-bold text-amber-600">{stats.totalPayoutGst || "₹0.00"}</p>
+              </div>
+              <div className="w-14 h-14 rounded-lg bg-amber-100 flex items-center justify-center">
+                <IndianRupee className="w-8 h-8 text-amber-600" />
               </div>
             </div>
           </div>
@@ -376,7 +448,7 @@ export default function TaxReport() {
         {/* Tax Report List Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <h2 className="text-xl font-bold text-slate-900">Tax Report List ({reports.length})</h2>
+            <h2 className="text-xl font-bold text-slate-900">Tax Report List ({filteredReports.length})</h2>
 
             <div className="flex items-center gap-3">
               <DropdownMenu>
@@ -418,7 +490,7 @@ export default function TaxReport() {
           </div>
 
           {/* Table */}
-          {reports.length === 0 ? (
+          {filteredReports.length === 0 ? (
             <div className="py-20 text-center">
               <div className="flex flex-col items-center justify-center">
                 <div className="w-20 h-20 rounded-lg bg-purple-100 flex items-center justify-center mb-4">
@@ -435,25 +507,16 @@ export default function TaxReport() {
               <table className="w-full">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-                      SI
-                    </th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-                      Income Source
-                    </th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-                      Total Income
-                    </th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-                      Total Tax
-                    </th>
-                    <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-700 uppercase tracking-wider">
-                      Action
-                    </th>
+                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">SI</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Income Source</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Total Income</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Customer GST</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Payout GST</th>
+                    <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-700 uppercase tracking-wider">Action</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-slate-100">
-                  {reports.map((report) => (
+                  {filteredReports.map((report) => (
                     <tr key={report.sl} className="hover:bg-slate-50 transition-colors">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="text-sm font-medium text-slate-700">{report.sl}</span>
@@ -465,7 +528,10 @@ export default function TaxReport() {
                         <span className="text-sm font-medium text-slate-900">{report.totalIncome}</span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-sm font-medium text-slate-900">{report.totalTax}</span>
+                        <span className="text-sm font-medium text-red-600">{report.totalTax}</span>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="text-sm font-medium text-amber-600">{report.totalPayoutGst || "₹0.00"}</span>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <button
