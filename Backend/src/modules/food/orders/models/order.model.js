@@ -140,6 +140,8 @@ const pricingSchema = new mongoose.Schema(
         referralDiscount: { type: Number, default: 0, min: 0 },
         restaurantCommissionPercentage: { type: Number, default: 0, min: 0 },
         restaurantCommission: { type: Number, default: 0, min: 0 },
+        payoutGstRate: { type: Number, default: 0, min: 0, max: 100 },
+        restaurantGstOnPayout: { type: Number, default: 0, min: 0 },
         /** Food Quick surcharge (Phase 2.2). 0 for Basic. Never merge into deliveryFee. */
         quickDeliveryFee: { type: Number, default: 0, min: 0 },
         quickPlatformShare: { type: Number, default: 0, min: 0 },

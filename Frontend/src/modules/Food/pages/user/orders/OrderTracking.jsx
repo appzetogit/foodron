@@ -42,6 +42,7 @@ import { useLocation as useUserLocation } from "@food/hooks/useLocation"
 import DeliveryTrackingMap from "@food/components/user/DeliveryTrackingMap"
 import { isFoodQuickOrder, formatQuickEtaWindow } from "@food/utils/quickDelivery"
 import { orderAPI, restaurantAPI } from "@food/api"
+import OrderChatPanel from "@food/components/shared/OrderChatPanel"
 import { useCompanyName } from "@food/hooks/useCompanyName"
 import { useUserNotifications } from "@food/hooks/useUserNotifications"
 import {
@@ -2296,6 +2297,18 @@ export default function OrderTracking() {
               <ChevronRight className="w-5 h-5 text-gray-400 dark:text-slate-500" />
             </div>
           </div>
+        </motion.div>
+
+        {/* Chat with Restaurant */}
+        <motion.div {...MOTION_SLIDE_UP(0.77)}>
+          <OrderChatPanel
+            orderId={order?._id || order?.id || orderId}
+            orderMongoId={order?._id ? String(order._id) : orderId}
+            orderStatus={order?.orderStatus || order?.status || orderStatus}
+            role="user"
+            senderName={order?.userName || profile?.fullName || profile?.name || ""}
+            getChatHistory={orderAPI.getChatHistory}
+          />
         </motion.div>
 
         {isDeliveredOrder && (

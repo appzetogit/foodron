@@ -184,10 +184,10 @@ export const PocketV2 = () => {
   );
 
   return (
-    <div className="app-shell-page min-h-screen bg-[#f6e9dc] font-poppins">
-       
+    <div className="min-h-full bg-[#f6e9dc] font-poppins">
+
        {/* 0. Header */}
-       <div className="app-shell-page__header safe-top bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+       <div className="safe-top bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
              <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-[#FF0000] border border-red-100">
                 <Wallet className="w-5 h-5" />
@@ -198,7 +198,7 @@ export const PocketV2 = () => {
              </div>
           </div>
        </div>
-       <div className="app-shell-page__body pb-32">
+       <div className="pb-32">
        {/* 1. BANK DETAILS BANNER */}
        {!walletState.bankDetailsFilled && (
          <div className="bg-yellow-400 px-4 py-3 flex items-center gap-3 border-b border-yellow-500/20">
@@ -220,8 +220,8 @@ export const PocketV2 = () => {
 
        <div className="px-4 py-6 bg-gray-100">
           
-          {/* 1.5 MODULE FILTERS */}
-          {availableModules && availableModules.length > 0 && (
+          {/* 1.5 MODULE FILTERS - only show food */}
+          {availableModules && availableModules.filter(m => normalizeModuleFilter(m) === 'food').length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar">
               <button
                 onClick={() => setActiveModuleFilter('all')}
@@ -233,17 +233,17 @@ export const PocketV2 = () => {
               >
                 All
               </button>
-              {availableModules.map(mod => (
+              {availableModules.filter(m => normalizeModuleFilter(m) === 'food').map(mod => (
                 <button
                   key={mod}
-                  onClick={() => setActiveModuleFilter(normalizeModuleFilter(mod))}
+                  onClick={() => setActiveModuleFilter('food')}
                   className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-all ${
-                    activeModuleFilter === normalizeModuleFilter(mod)
-                      ? 'bg-black text-white shadow-md' 
+                    activeModuleFilter === 'food'
+                      ? 'bg-black text-white shadow-md'
                       : 'bg-white text-gray-500 border border-gray-200'
                   }`}
                 >
-                  {normalizeModuleFilter(mod).replace('_', ' ')}
+                  Food
                 </button>
               ))}
             </div>

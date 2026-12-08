@@ -898,21 +898,17 @@ export default function OrderDetails({ orderId: propOrderId, isSidebar = false, 
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Chat with Customer */}
-      {orderData && (
-        <div className="px-4 pb-4">
-          <OrderChatPanel
-            orderId={orderData.originalOrder?._id || orderData.id}
-            orderMongoId={orderData.originalOrder?._id ? String(orderData.originalOrder._id) : orderData.id}
-            orderStatus={String(orderData.status || "").toLowerCase()}
-            role="restaurant"
-            senderName={orderData.restaurant || ""}
-            getChatHistory={restaurantAPI.getChatHistory}
-          />
-        </div>
-      )}
+        {/* Chat with Customer */}
+        <OrderChatPanel
+          orderId={orderData.originalOrder?._id || orderData.id}
+          orderMongoId={orderData.originalOrder?._id ? String(orderData.originalOrder._id) : orderData.id}
+          orderStatus={String(orderData.status || "").toLowerCase()}
+          role="restaurant"
+          senderName={orderData.restaurant || ""}
+          getChatHistory={restaurantAPI.getChatHistory}
+        />
+      </div>
 
       {/* Toast Notification */}
       <AnimatePresence>
