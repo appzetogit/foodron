@@ -19,8 +19,12 @@ function getToken(role) {
 }
 
 const ACTIVE_STATUSES = new Set([
-  "created", "cod_pending", "confirmed", "preparing",
+  "placed", "created", "cod_pending", "confirmed", "preparing",
   "ready_for_pickup", "picked_up",
+])
+
+const HISTORY_STATUSES = new Set([
+  "delivered", "completed",
 ])
 
 const ROLE_LABEL = { user: "You", restaurant: "Restaurant", driver: "Driver" }
@@ -64,6 +68,7 @@ export default function OrderChatPanel({
   const socketRef = useRef(null)
   const bottomRef = useRef(null)
   const isActive = ACTIVE_STATUSES.has(orderStatus)
+  const isHistory = !isActive && HISTORY_STATUSES.has(orderStatus)
   const roomId = orderMongoId || orderId
 
   // Load chat history
@@ -143,13 +148,15 @@ export default function OrderChatPanel({
     }
   }
 
+  if (!isActive && !isHistory) return null
+
   return (
     <div className="flex flex-col bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 bg-[#FF0000]">
         <div className="flex items-center gap-2 text-white">
           <MessageCircle className="w-4 h-4" />
-          <span className="text-sm font-semibold">Order Chat</span>
+          <span className="text-sm font-semibold">{isHistory ? "Chat History" : "Order Chat"}</span>
           {isActive && (
             <span className={`w-2 h-2 rounded-full ${connected ? "bg-green-300" : "bg-yellow-300"}`} />
           )}
@@ -161,9 +168,9 @@ export default function OrderChatPanel({
         )}
       </div>
 
-      {!isActive && (
-        <div className="px-4 py-2 bg-amber-50 border-b border-amber-100">
-          <p className="text-xs text-amber-700 text-center">Chat is only available during active orders</p>
+      {isHistory && (
+        <div className="px-4 py-2 bg-green-50 border-b border-green-100">
+          <p className="text-xs text-green-700 text-center">Order completed — messages are read-only</p>
         </div>
       )}
 

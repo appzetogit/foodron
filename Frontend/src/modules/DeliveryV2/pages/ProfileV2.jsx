@@ -129,9 +129,9 @@ export const ProfileV2 = () => {
   }
 
   return (
-    <div className="app-shell-page min-h-screen bg-gray-100 text-gray-900 font-poppins">
+    <div className="min-h-full bg-gray-100 text-gray-900 font-poppins">
       {/* 0. Header */}
-      <div className="app-shell-page__header safe-top bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+      <div className="safe-top bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
          <div className="flex items-center gap-4">
             <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100">
                <User className="w-5 h-5" />
@@ -142,7 +142,7 @@ export const ProfileV2 = () => {
             </div>
          </div>
       </div>
-      <div className="app-shell-page__body pb-24">
+      <div className="pb-24">
       {/* Profile Header Block */}
       <div className="bg-white p-4 w-full shadow-sm">
         <div 

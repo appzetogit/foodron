@@ -251,9 +251,9 @@ export const HistoryV2 = () => {
   }
 
   return (
-    <div className="app-shell-page min-h-screen bg-white font-poppins">
+    <div className="min-h-full bg-white font-poppins">
        {/* 1. Header (Premium V2 Styled) */}
-       <div className="app-shell-page__header safe-top bg-[#121212] border-b border-white/10 px-6 py-3 flex items-center justify-between backdrop-blur-2xl">
+       <div className="safe-top bg-[#121212] border-b border-white/10 px-6 py-3 flex items-center justify-between backdrop-blur-2xl">
           <div className="flex items-center gap-4">
             <button onClick={goBack} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white border border-white/10 active:scale-90 transition-all">
                <ArrowLeft className="w-5 h-5" />
@@ -274,7 +274,7 @@ export const HistoryV2 = () => {
        </div>
 
        {/* Tabs + filters stay pinned with the header in native WebView */}
-       <div className="app-shell-page__header bg-white border-b border-gray-100">
+       <div className="bg-white border-b border-gray-100">
        {/* 2. Selection Tabs (Matched to Image) */}
        <div className="px-4 flex items-center gap-8 border-b border-gray-100">
           {['daily', 'weekly', 'monthly'].map((tab) => (
@@ -337,7 +337,7 @@ export const HistoryV2 = () => {
        </div>
        </div>
 
-       <div className="app-shell-page__body pb-32">
+       <div className="pb-32">
        {/* Dropdowns */}
        <AnimatePresence>
           {showDatePicker && (

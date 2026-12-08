@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const ACTIVE_ORDER_STATUSES = new Set([
-    'created', 'cod_pending', 'confirmed', 'preparing',
+    'placed', 'created', 'cod_pending', 'confirmed', 'preparing',
     'ready_for_pickup', 'picked_up',
 ]);
 
