@@ -116,7 +116,12 @@ function slimPricing(pricing, role = "USER") {
     menuDiscountInfo: shapeMenuDiscountInfo(pricing.menuDiscountInfo, role),
     // Restaurant's commission/payout split is internal finance — never shown to the customer.
     ...(audience === "ADMIN" || audience === "RESTAURANT"
-      ? { restaurantCommission: pricing.restaurantCommission }
+      ? {
+          restaurantCommission: pricing.restaurantCommission,
+          restaurantCommissionPercentage: pricing.restaurantCommissionPercentage,
+          payoutGstRate: pricing.payoutGstRate,
+          restaurantGstOnPayout: pricing.restaurantGstOnPayout,
+        }
       : {}),
     total: pricing.total,
     deliveryDistanceKm: pricing.deliveryDistanceKm,

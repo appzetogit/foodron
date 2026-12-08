@@ -61,6 +61,7 @@ import autoTable from "jspdf-autotable";
 import ResendNotificationButton from "@food/components/restaurant/ResendNotificationButton";
 import { ActionSlider } from "@/modules/DeliveryV2/components/ui/ActionSlider";
 import { useIncomingOrderQueueStore } from "../../store/incomingOrderQueueStore";
+import OrderChatPanel from "@food/components/shared/OrderChatPanel";
 const debugLog = (...args) => { };
 const debugWarn = (...args) => { };
 const debugError = (...args) => { };
@@ -1559,6 +1560,18 @@ const IncomingOrderCard = memo(function IncomingOrderCard({
               )}
             </div>
           </div>
+        </div>
+
+        {/* Chat — user messages visible during incoming popup */}
+        <div className="px-3 pb-2">
+          <OrderChatPanel
+            orderId={orderIdForApi}
+            orderMongoId={order?.orderMongoId || order?._id}
+            orderStatus="confirmed"
+            role="restaurant"
+            senderName={order?.restaurant || ""}
+            getChatHistory={restaurantAPI.getChatHistory}
+          />
         </div>
 
         <div className="p-4 border-t border-gray-100 bg-white">

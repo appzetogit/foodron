@@ -65,11 +65,15 @@ export default function OrderChatPanel({
   const [text, setText] = useState("")
   const [connected, setConnected] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [expanded, setExpanded] = useState(true)
   const socketRef = useRef(null)
   const bottomRef = useRef(null)
   const isActive = ACTIVE_STATUSES.has(orderStatus)
   const isHistory = !isActive && HISTORY_STATUSES.has(orderStatus)
   const roomId = orderMongoId || orderId
+
+  // History mode starts collapsed
+  const isOpen = isHistory ? expanded : true
 
   // Load chat history
   useEffect(() => {
@@ -153,29 +157,39 @@ export default function OrderChatPanel({
   return (
     <div className="flex flex-col bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-[#FF0000]">
+      <div
+        className={`flex items-center justify-between px-4 py-3 bg-[#FF0000] ${isHistory ? "cursor-pointer" : ""}`}
+        onClick={isHistory ? () => setExpanded(e => !e) : undefined}
+      >
         <div className="flex items-center gap-2 text-white">
           <MessageCircle className="w-4 h-4" />
-          <span className="text-sm font-semibold">{isHistory ? "Chat History" : "Order Chat"}</span>
+          <span className="text-sm font-semibold">
+            {isHistory ? "Chat History" : role === "user" ? "Chat (Restaurant & Driver)" : "Order Chat"}
+          </span>
           {isActive && (
             <span className={`w-2 h-2 rounded-full ${connected ? "bg-green-300" : "bg-yellow-300"}`} />
           )}
         </div>
-        {onClose && (
-          <button onClick={onClose} className="text-white/80 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {isHistory && (
+            <span className="text-white/70 text-xs">{expanded ? "▲" : "▼"}</span>
+          )}
+          {onClose && (
+            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="text-white/80 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {isHistory && (
+      {isHistory && isOpen && (
         <div className="px-4 py-2 bg-green-50 border-b border-green-100">
           <p className="text-xs text-green-700 text-center">Order completed — messages are read-only</p>
         </div>
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 min-h-[180px] max-h-[320px]">
+      {isOpen && <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 min-h-[180px] max-h-[320px]">
         {loading && (
           <p className="text-xs text-gray-400 text-center py-4">Loading messages…</p>
         )}
@@ -203,7 +217,7 @@ export default function OrderChatPanel({
           )
         })}
         <div ref={bottomRef} />
-      </div>
+      </div>}
 
       {/* Input */}
       {isActive && (
