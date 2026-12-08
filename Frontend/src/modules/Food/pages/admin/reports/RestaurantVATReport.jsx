@@ -8,17 +8,15 @@ import { toast } from "sonner"
 
 const EMPTY_VAT_STATS = { totalOrders: 0, totalOrderAmount: "\u20B90.00", totalTaxAmount: "\u20B90.00", totalPayoutGst: "\u20B90.00" }
 
-const parseDateRange = (value) => {
-  if (!value || typeof value !== "string") return { fromDate: undefined, toDate: undefined }
-  const parts = value.split("-").map((p) => p.trim())
-  if (parts.length !== 2) return { fromDate: undefined, toDate: undefined }
-  const from = new Date(parts[0])
-  const to = new Date(parts[1])
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
-    return { fromDate: undefined, toDate: undefined }
+const parseDateRange = (from, to) => {
+  if (!from && !to) return { fromDate: undefined, toDate: undefined }
+  const fromDate = from ? new Date(from) : undefined
+  const toDate = to ? new Date(to) : undefined
+  if (toDate) toDate.setHours(23, 59, 59, 999)
+  return {
+    fromDate: fromDate && !isNaN(fromDate) ? fromDate.toISOString() : undefined,
+    toDate: toDate && !isNaN(toDate) ? toDate.toISOString() : undefined,
   }
-  to.setHours(23, 59, 59, 999)
-  return { fromDate: from.toISOString(), toDate: to.toISOString() }
 }
 
 export default function RestaurantVATReport() {
@@ -27,8 +25,10 @@ export default function RestaurantVATReport() {
   const [stats, setStats] = useState(EMPTY_VAT_STATS)
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState({
-    dateRange: "",
+    fromDate: "",
+    toDate: "",
     restaurant: "All Restaurants",
+    taxType: "all",
   })
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -38,7 +38,7 @@ export default function RestaurantVATReport() {
     const fetchVATReport = async () => {
       try {
         setLoading(true)
-        const { fromDate, toDate } = parseDateRange(filters.dateRange)
+        const { fromDate, toDate } = parseDateRange(filters.fromDate, filters.toDate)
         const response = await adminAPI.getTaxReport({ fromDate, toDate, limit: 1000 })
         if (!active) return
         if (response?.data?.success && response.data.data) {
@@ -76,7 +76,7 @@ export default function RestaurantVATReport() {
     }
     fetchVATReport()
     return () => { active = false }
-  }, [filters.dateRange])
+  }, [filters.fromDate, filters.toDate])
 
   const restaurantOptions = useMemo(() => {
     const names = new Set(reports.map((r) => r.restaurantName).filter(Boolean))
@@ -95,6 +95,18 @@ export default function RestaurantVATReport() {
 
     if (filters.restaurant !== "All Restaurants") {
       result = result.filter(r => r.restaurantName === filters.restaurant)
+    }
+
+    if (filters.taxType === "customer_gst") {
+      result = result.filter(r => {
+        const amt = parseFloat(String(r.taxAmount || "0").replace(/[^0-9.-]/g, ""))
+        return amt > 0
+      })
+    } else if (filters.taxType === "payout_gst") {
+      result = result.filter(r => {
+        const amt = parseFloat(String(r.payoutGst || "0").replace(/[^0-9.-]/g, ""))
+        return amt > 0
+      })
     }
 
     return result
@@ -129,12 +141,16 @@ export default function RestaurantVATReport() {
 
   const handleResetFilters = () => {
     setFilters({
-      dateRange: "",
+      fromDate: "",
+      toDate: "",
       restaurant: "All Restaurants",
+      taxType: "all",
     })
   }
 
-  const activeFiltersCount = (filters.dateRange ? 1 : 0) + (filters.restaurant !== "All Restaurants" ? 1 : 0)
+  const activeFiltersCount = (filters.fromDate || filters.toDate ? 1 : 0) +
+    (filters.restaurant !== "All Restaurants" ? 1 : 0) +
+    (filters.taxType !== "all" ? 1 : 0)
 
   return (
     <div className="p-4 lg:p-6 bg-slate-50 min-h-screen overflow-x-hidden">
@@ -146,57 +162,79 @@ export default function RestaurantVATReport() {
 
         {/* Filter Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
-          <div className="flex flex-col lg:flex-row lg:items-end gap-4">
-            <div className="flex flex-wrap gap-4 flex-1">
-              <div className="relative flex-1 min-w-[200px]">
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Date Range
-                </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={filters.dateRange}
-                    onChange={(e) => setFilters(prev => ({ ...prev, dateRange: e.target.value }))}
-                    placeholder="11/27/2025 - 12/03/2025"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div className="relative flex-1 min-w-[200px]">
-                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Select Restaurant
-                </label>
-                <select
-                  value={filters.restaurant}
-                  onChange={(e) => setFilters(prev => ({ ...prev, restaurant: e.target.value }))}
-                  className="w-full px-4 py-2.5 pr-8 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="All Restaurants">All Restaurants</option>
-                  <option value="Caf� Monarch">Caf� Monarch</option>
-                  {restaurantOptions.map((name) => (
-                    <option key={name} value={name}>{name}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 bottom-2.5 w-4 h-4 text-slate-500 pointer-events-none" />
+          <div className="flex flex-col lg:flex-row lg:items-end gap-4 flex-wrap">
+            {/* From Date */}
+            <div className="flex-1 min-w-[160px]">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">From Date</label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="date"
+                  value={filters.fromDate}
+                  onChange={(e) => setFilters(prev => ({ ...prev, fromDate: e.target.value }))}
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
               </div>
             </div>
 
-            <div className="flex items-end gap-2">
+            {/* To Date */}
+            <div className="flex-1 min-w-[160px]">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">To Date</label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="date"
+                  value={filters.toDate}
+                  min={filters.fromDate || undefined}
+                  onChange={(e) => setFilters(prev => ({ ...prev, toDate: e.target.value }))}
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Restaurant */}
+            <div className="relative flex-1 min-w-[180px]">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Restaurant</label>
+              <select
+                value={filters.restaurant}
+                onChange={(e) => setFilters(prev => ({ ...prev, restaurant: e.target.value }))}
+                className="w-full px-4 py-2.5 pr-8 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="All Restaurants">All Restaurants</option>
+                {restaurantOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-2 bottom-2.5 w-4 h-4 text-slate-500 pointer-events-none" />
+            </div>
+
+            {/* Tax Type Filter */}
+            <div className="relative flex-1 min-w-[180px]">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Tax Type</label>
+              <select
+                value={filters.taxType}
+                onChange={(e) => setFilters(prev => ({ ...prev, taxType: e.target.value }))}
+                className="w-full px-4 py-2.5 pr-8 text-sm rounded-lg border border-slate-300 bg-white text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">All Tax Types</option>
+                <option value="customer_gst">Customer GST (on orders)</option>
+                <option value="payout_gst">Payout GST (restaurant deduction)</option>
+              </select>
+              <ChevronDown className="absolute right-2 bottom-2.5 w-4 h-4 text-slate-500 pointer-events-none" />
+            </div>
+
+            {/* Reset Button */}
+            <div className="flex items-end">
               <button
                 onClick={handleResetFilters}
-                className="px-6 py-2.5 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all"
-              >
-                Reset
-              </button>
-              <button
-                onClick={handleFilterApply}
-                className={`px-6 py-2.5 text-sm font-medium rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition-all flex items-center gap-2 relative ${activeFiltersCount > 0 ? "ring-2 ring-blue-300" : ""
-                  }`}
+                className={`px-5 py-2.5 text-sm font-medium rounded-lg border transition-all flex items-center gap-2 relative ${
+                  activeFiltersCount > 0
+                    ? "border-blue-500 bg-blue-50 text-blue-700 hover:bg-blue-100"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
               >
                 <Filter className="w-4 h-4" />
-                Filter
+                Reset Filters
                 {activeFiltersCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
                     {activeFiltersCount}
