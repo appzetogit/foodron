@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { OrderChatMessage } from '../models/orderChat.model.js';
 import { FoodOrder } from '../models/order.model.js';
-import { sendResponse } from '../../../../utils/response.js';
+import { sendResponse, sendError } from '../../../../utils/response.js';
 
 /** GET /orders/:orderId/chat — load last 50 messages */
 export async function getOrderChatController(req, res, next) {
@@ -18,7 +18,7 @@ export async function getOrderChatController(req, res, next) {
         const order = await FoodOrder.findOne(query)
             .select('orderStatus userId restaurantId dispatch').lean();
 
-        if (!order) return sendResponse(res, 404, false, 'Order not found');
+        if (!order) return sendError(res, 404, 'Order not found');
 
         // Authorization: only participants
         const isUser = role === 'USER' && String(order.userId) === String(userId);
@@ -27,7 +27,7 @@ export async function getOrderChatController(req, res, next) {
         const isAdmin = role === 'ADMIN' || role === 'EMPLOYEE';
 
         if (!isUser && !isRestaurant && !isDriver && !isAdmin) {
-            return sendResponse(res, 403, false, 'Not a participant of this order');
+            return sendError(res, 403, 'Not a participant of this order');
         }
 
         const messages = await OrderChatMessage.find({ orderId: order._id })
@@ -35,7 +35,7 @@ export async function getOrderChatController(req, res, next) {
             .limit(50)
             .lean();
 
-        return sendResponse(res, 200, true, 'Chat loaded', { messages });
+        return sendResponse(res, 200, 'Chat loaded', { messages });
     } catch (err) {
         next(err);
     }

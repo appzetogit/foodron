@@ -64,9 +64,9 @@ router.get('/v1/food/admin/business-settings/public', getPublicSettings);
 router.use('/v1/food/admin', requireEnabledModule('food'), authMiddleware, requireRoles('ADMIN', 'EMPLOYEE'), restaurantAdminRoutes);
 router.use('/v1/food/user', requireEnabledModule('food'), authMiddleware, requireRoles('USER'), userRoutes);
 router.use('/v1/food/notifications', requireEnabledModule('food'), authMiddleware, requireRoles('USER', 'RESTAURANT', 'DELIVERY_PARTNER'), notificationRoutes);
+// Chat route first — all order participants (user, restaurant, driver) need access
+router.use('/v1/food/orders', requireEnabledModule('food'), authMiddleware, requireRoles('USER', 'RESTAURANT', 'DELIVERY_PARTNER', 'ADMIN', 'EMPLOYEE'), orderChatRoutes);
 router.use('/v1/food/orders', requireEnabledModule('food'), authMiddleware, requireRoles('USER'), orderUserRoutes);
-// Chat history accessible by restaurant and delivery partner too
-router.use('/v1/food/orders', requireEnabledModule('food'), authMiddleware, requireRoles('RESTAURANT', 'DELIVERY_PARTNER'), orderChatRoutes);
 router.use('/v1/food/payments', requireEnabledModule('food'), authMiddleware, paymentRoutes);
 router.use('/v1/payments/webhook', webhookRoutes);
 router.use('/v1/fcm-tokens', fcmRoutes);
