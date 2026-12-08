@@ -12,7 +12,7 @@ import useDeliveryBackNavigation from '../../hooks/useDeliveryBackNavigation';
 
 /**
  * LimitSettlementV2 - 1:1 Match with Old LimitSettlement UI.
- * Background: #f6e9dc (for consistency with Pocket)
+ * Background: #f6e9dc (for consistency with Wallet)
  * Font: Poppins
  */
 export const LimitSettlementV2 = () => {

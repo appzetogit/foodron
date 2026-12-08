@@ -7839,7 +7839,7 @@ export async function creditEarningAddonHistory(historyId, notes) {
             { ownerType: 'DELIVERY_PARTNER', ownerId: doc.deliveryPartnerId },
             {
                 title: 'Incentive Credited! 🎯',
-                body: `Your incentive for "${doc.offerId?.title || 'Earning Addon'}" has been approved and moved to your pocket.`,
+                body: `Your incentive for "${doc.offerId?.title || 'Earning Addon'}" has been approved and moved to your wallet.`,
                 image: 'https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png',
                 data: {
                     type: 'incentive_credited',
@@ -9289,7 +9289,7 @@ export async function updateDeliveryBoyWallet(dto) {
 
     const wallet = await getDeliveryPartnerWalletEnhanced(deliveryId);
 
-    // Adjust pocket via real wallet credit/debit (never orphan bonus rows that phantom-inflate pocket)
+    // Adjust wallet via real wallet credit/debit (never orphan bonus rows that phantom-inflate wallet)
     const pocketDiff =
         Math.round((targetPocket - Number(wallet.pocketBalance || 0)) * 100) / 100;
     if (Math.abs(pocketDiff) > 0.01) {
@@ -9298,7 +9298,7 @@ export async function updateDeliveryBoyWallet(dto) {
                 entityType: 'deliveryBoy',
                 entityId: deliveryId,
                 amount: pocketDiff,
-                description: 'Admin manual pocket adjustment',
+                description: 'Admin manual wallet adjustment',
                 // Must match Transaction.category enum (transaction.model.js)
                 category: 'adjustment',
                 metadata: { source: 'updateDeliveryBoyWallet' },
@@ -9309,7 +9309,7 @@ export async function updateDeliveryBoyWallet(dto) {
                     entityType: 'deliveryBoy',
                     entityId: deliveryId,
                     amount: Math.abs(pocketDiff),
-                    description: 'Admin manual pocket adjustment',
+                    description: 'Admin manual wallet adjustment',
                     // Must match Transaction.category enum (transaction.model.js)
                     category: 'adjustment',
                     metadata: { source: 'updateDeliveryBoyWallet' },
@@ -9317,7 +9317,7 @@ export async function updateDeliveryBoyWallet(dto) {
             } catch (err) {
                 throw new ValidationError(
                     err?.message ||
-                        'Insufficient pocket balance for this adjustment (pending withdrawals may be locking funds)'
+                        'Insufficient wallet balance for this adjustment (pending withdrawals may be locking funds)'
                 );
             }
         }

@@ -454,7 +454,7 @@ export const getPocketDetailsController = async (req, res, next) => {
     try {
         const deliveryPartnerId = req.user?.userId;
         const data = await getDeliveryPocketDetails(deliveryPartnerId, req.query || {});
-        return sendResponse(res, 200, 'Pocket details fetched successfully', data);
+        return sendResponse(res, 200, 'Wallet details fetched successfully', data);
     } catch (error) {
         next(error);
     }

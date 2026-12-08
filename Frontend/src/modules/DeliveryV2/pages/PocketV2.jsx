@@ -179,7 +179,7 @@ export const PocketV2 = () => {
   if (loading) return (
     <div className="min-h-screen bg-[#f6e9dc] flex flex-col items-center justify-center font-poppins">
        <div className="w-10 h-10 border-4 border-[#FF0000] border-t-transparent rounded-full animate-spin mb-4" />
-       <p className="text-xs font-semibold text-gray-500">Loading Pocket...</p>
+       <p className="text-xs font-semibold text-gray-500">Loading Wallet...</p>
     </div>
   );
 
@@ -193,7 +193,7 @@ export const PocketV2 = () => {
                 <Wallet className="w-5 h-5" />
              </div>
              <div>
-                <h1 className="text-xl font-black text-gray-950 uppercase tracking-tighter">Pocket History</h1>
+                <h1 className="text-xl font-black text-gray-950 uppercase tracking-tighter">Wallet History</h1>
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Earnings & Wallet Hub</p>
              </div>
           </div>
@@ -328,7 +328,7 @@ export const PocketV2 = () => {
           </div>
           )}
 
-          {/* 4. POCKET ACTION BUTTONS */}
+          {/* 4. WALLET ACTION BUTTONS */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
              <button 
                 onClick={() => navigate('/food/delivery/pocket/balance')}
@@ -339,7 +339,7 @@ export const PocketV2 = () => {
                       <Wallet className="w-6 h-6" />
                    </div>
                    <div>
-                      <span className="text-sm font-bold text-gray-800 block">Pocket balance</span>
+                      <span className="text-sm font-bold text-gray-800 block">Wallet balance</span>
                       <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tight">Withdrawal Hub</p>
                    </div>
                 </div>
@@ -436,7 +436,7 @@ export const PocketV2 = () => {
                    <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600 mb-4 border border-purple-100">
                       <LayoutGrid className="w-5 h-5" />
                    </div>
-                   <p className="text-sm font-bold text-gray-800 leading-tight">Pocket statement</p>
+                   <p className="text-sm font-bold text-gray-800 leading-tight">Wallet statement</p>
                 </div>
              </div>
           </div>

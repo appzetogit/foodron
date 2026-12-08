@@ -949,7 +949,7 @@ export const getDriverMapContext = async (userId) => {
     };
 };
 
-// ----- Delivery partner wallet (Pocket / requests page) -----
+// ----- Delivery partner wallet (Wallet / requests page) -----
 export const getDeliveryPartnerWallet = async (deliveryPartnerId) => {
     if (!deliveryPartnerId || !mongoose.Types.ObjectId.isValid(deliveryPartnerId)) {
         throw new ValidationError('Delivery partner not found');
@@ -1099,7 +1099,7 @@ export const getDeliveryPartnerWallet = async (deliveryPartnerId) => {
     };
 };
 
-// ----- Delivery partner earnings summary (Pocket / requests page) -----
+// ----- Delivery partner earnings summary (Wallet / requests page) -----
 export const getDeliveryPartnerEarnings = async (deliveryPartnerId, query = {}) => {
     if (!deliveryPartnerId || !mongoose.Types.ObjectId.isValid(deliveryPartnerId)) {
         throw new ValidationError('Delivery partner not found');

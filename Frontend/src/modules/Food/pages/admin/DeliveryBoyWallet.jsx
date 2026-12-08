@@ -125,7 +125,7 @@ export default function DeliveryBoyWallet() {
             <h1 className="text-2xl font-bold text-slate-900">Delivery boy Wallet</h1>
           </div>
           <p className="text-sm text-slate-600 mt-1">
-            View each delivery boy&apos;s wallet details: name, ID, remaining cash limit, pocket balance, cash collected, total earning, bonus, total withdrawal, cash in hand.
+            View each delivery boy&apos;s wallet details: name, ID, remaining cash limit, wallet balance, cash collected, total earning, bonus, total withdrawal, cash in hand.
           </p>
           {!canEdit && currentUser?.role !== "ADMIN" ? (
             <p className="text-xs text-slate-500 mt-3">
@@ -167,7 +167,7 @@ export default function DeliveryBoyWallet() {
                     <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">#</th>
                     <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Name</th>
                     <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">ID</th>
-                    <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider text-emerald-600">Pocket balance</th>
+                    <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider text-emerald-600">Wallet balance</th>
                     <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider text-red-600">Cash in hand</th>
                     <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Rem. cash limit</th>
                     <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Total earning</th>

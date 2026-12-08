@@ -147,7 +147,7 @@ export default function DeliveryWelcome() {
               </svg>
             </div>
             <p className="text-sm text-white/80 mt-2">
-              Joining cash added to pocket
+              Joining cash added to wallet
             </p>
           </div>
 

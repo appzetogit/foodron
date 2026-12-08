@@ -58,7 +58,7 @@ export const PocketStatementV2 = () => {
         setOrders(tripRes?.data?.data?.trips || []);
         setBonusTransactions(walletRes?.data?.data?.transactions || []);
       } catch (error) {
-        toast.error('Error loading pocket statement');
+        toast.error('Error loading wallet statement');
       } finally {
         setLoading(false);
       }
@@ -128,7 +128,7 @@ export const PocketStatementV2 = () => {
           >
             <ArrowLeft className="w-5 h-5 text-gray-600" />
           </button>
-          <h1 className="text-xl font-bold text-gray-900 leading-none">Pocket statement</h1>
+          <h1 className="text-xl font-bold text-gray-900 leading-none">Wallet statement</h1>
        </div>
 
        {/* Main Content */}
@@ -140,7 +140,7 @@ export const PocketStatementV2 = () => {
              <div className="flex items-center gap-2 mb-4">
                 <CheckCircle className="w-4 h-4 text-emerald-500" />
                 <span className="text-sm font-bold text-gray-800 uppercase tracking-tight">
-                   Pocket summary
+                   Wallet summary
                 </span>
              </div>
              <div className="grid grid-cols-3 gap-4 text-center">

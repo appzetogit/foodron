@@ -6,7 +6,7 @@ const DeliveryNotificationsContext = createContext(null);
 
 /**
  * Owns the delivery socket + notification manager above tab routes so
- * Feed / Pocket / History / Profile switches do not remount sockets or
+ * Feed / Wallet / History / Profile switches do not remount sockets or
  * re-trigger connection recovery.
  *
  * No local effects here — socket lifecycle lives in useDeliveryNotifications

@@ -12,7 +12,7 @@ import useDeliveryBackNavigation from '../../hooks/useDeliveryBackNavigation';
 
 /**
  * PayoutV2 - 1:1 Match with Old Payout UI.
- * Background: #f6e9dc (for consistency with Pocket) or gray-50 (original)
+ * Background: #f6e9dc (for consistency with Wallet) or gray-50 (original)
  * Font: Poppins
  */
 export const PayoutV2 = () => {

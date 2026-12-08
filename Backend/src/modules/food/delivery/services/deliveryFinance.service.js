@@ -400,7 +400,7 @@ export async function assertDeliveryPartnerCodHeadroom(
 
 /**
  * Submits a new withdrawal request for a delivery partner.
- * Serializes concurrent creates per partner so pending totals cannot oversubscribe pocket balance.
+ * Serializes concurrent creates per partner so pending totals cannot oversubscribe wallet balance.
  */
 export const requestDeliveryWithdrawal = async (deliveryPartnerId, payload) => {
   const { bankDetails, paymentMethod = "bank_transfer" } = payload;

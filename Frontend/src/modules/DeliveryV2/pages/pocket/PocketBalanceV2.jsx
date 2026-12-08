@@ -88,7 +88,7 @@ export const PocketBalanceV2 = () => {
           setWithdrawalAmount('');
         }
       } catch (err) {
-        toast.error('Failed to load pocket details');
+        toast.error('Failed to load wallet details');
       } finally {
         setLoading(false);
       }
@@ -139,7 +139,7 @@ export const PocketBalanceV2 = () => {
         return;
      }
      if (amount > walletState.pocketBalance) {
-        toast.error('Amount cannot exceed pocket balance');
+        toast.error('Amount cannot exceed wallet balance');
         return;
      }
      if (amount > walletState.withdrawableAmount) {
@@ -181,7 +181,7 @@ export const PocketBalanceV2 = () => {
           <button onClick={goBack} className="p-2 hover:bg-gray-100 rounded-lg">
              <ArrowLeft className="w-5 h-5 text-gray-600" />
           </button>
-          <h1 className="text-lg font-bold text-gray-900 leading-none">Pocket balance</h1>
+          <h1 className="text-lg font-bold text-gray-900 leading-none">Wallet balance</h1>
        </div>
 
        <div className="app-shell-page__body pb-32">
@@ -207,7 +207,7 @@ export const PocketBalanceV2 = () => {
 
              {/* Top Withdraw Section */}
              <div className="bg-white p-8 mb-4 text-center border-b border-gray-100 shadow-sm">
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Pocket Balance</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Wallet Balance</p>
                 <h2 className="text-4xl font-black text-black mb-2 tracking-tighter">{formatCurrency(walletState.pocketBalance)}</h2>
                 <p className="text-[11px] font-medium text-gray-500 mb-5">
                   Min ₹{walletState.withdrawalLimit}
@@ -269,7 +269,7 @@ export const PocketBalanceV2 = () => {
 
              {/* Details Section */}
              <div className="bg-gray-100/50 py-2 px-4">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Pocket Details</p>
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Wallet Details</p>
              </div>
 
              <div className="bg-white px-4">
@@ -281,7 +281,7 @@ export const PocketBalanceV2 = () => {
                 <DetailRow label="Cash collected" value={formatCurrency(walletState.cashCollected)} />
 
                 <DetailRow 
-                  label="Pocket balance" 
+                  label="Wallet balance" 
                   value={formatCurrency(walletState.pocketBalance)} 
                   subLabel={`(Earn: ${formatCurrency(walletState.totalEarning)} + Bonus: ${formatCurrency(walletState.totalBonus)})`}
                 />

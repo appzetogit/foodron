@@ -96,13 +96,13 @@ export default function BottomNavigation() {
           {TabLabel(isActive("/delivery"), "Feed")}
         </button>
 
-        {/* Pocket */}
+        {/* Wallet */}
         <button
           onClick={() => navigate("/delivery/requests")}
           className="flex flex-col items-center gap-1 p-2"
         >
           {TabIcon(isActive("/delivery/requests"), WalletOutline, WalletSolid)}
-          {TabLabel(isActive("/delivery/requests"), "Pocket")}
+          {TabLabel(isActive("/delivery/requests"), "Wallet")}
         </button>
 
         {/* Trip History */}

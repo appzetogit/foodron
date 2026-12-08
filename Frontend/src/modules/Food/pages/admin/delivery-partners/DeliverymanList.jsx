@@ -354,7 +354,7 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
     zone: "Zone",
     totalOrders: "Total Orders",
     speed: "Delivery Speed",
-    pocketBalance: "Pocket Balance",
+    pocketBalance: "Wallet Balance",
     cashInHand: "Cash In Hand",
     remainingCashLimit: "Remaining Cash Limit",
     availabilityStatus: "Availability Status",
@@ -391,7 +391,7 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
     const nextCashInHand = Number(editValues.cashInHand)
 
     if (!Number.isFinite(nextPocketBalance) || nextPocketBalance < 0) {
-      toast.error("Pocket balance must be a valid non-negative number")
+      toast.error("Wallet balance must be a valid non-negative number")
       return
     }
 
@@ -697,7 +697,7 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
                     {visibleColumns.pocketBalance && (
                       <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">
                         <div className="flex items-center gap-2">
-                          <span>Pocket Balance</span>
+                          <span>Wallet Balance</span>
                           <ArrowUpDown className="w-3 h-3 text-slate-400 cursor-pointer hover:text-slate-600" />
                         </div>
                       </th>
@@ -1195,14 +1195,14 @@ availableCashLimit: deliveryman.availableCashLimit || 0,
                   </div>
                 )}
 
-                {/* Pocket Details */}
+                {/* Wallet Details */}
                 <div className="pb-6 border-b border-slate-200">
                   <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                    <CreditCard className="w-4 h-4" /> Pocket Details
+                    <CreditCard className="w-4 h-4" /> Wallet Details
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-slate-500 uppercase">Pocket Balance</label>
+                      <label className="text-xs font-semibold text-slate-500 uppercase">Wallet Balance</label>
                       <p className="text-sm font-medium text-slate-900 mt-1">
                         {formatCurrency(viewDetails.pocketBalance || viewDetails.walletSummary?.pocketBalance)}
                       </p>

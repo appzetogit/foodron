@@ -126,7 +126,7 @@ export const PocketDetailsV2 = () => {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl font-black text-gray-950 uppercase tracking-tighter">Pocket Details</h1>
+            <h1 className="text-xl font-black text-gray-950 uppercase tracking-tighter">Wallet Details</h1>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Trips & Earnings History</p>
           </div>
         </div>

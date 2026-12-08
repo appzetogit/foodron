@@ -102,7 +102,7 @@ export const CashLimitInfoV2 = () => {
                    />
                    <DetailRow label="Cash in hand" value={formatCurrency(walletState.cashInHand)} />
                    <DetailRow label="Deductions" value={formatCurrency(walletState.deductions)} />
-                   <DetailRow label="Pocket withdrawals" value={formatCurrency(walletState.pocketWithdrawals)} />
+                   <DetailRow label="Wallet withdrawals" value={formatCurrency(walletState.pocketWithdrawals)} />
 
                    <div className="py-5 flex justify-between items-center bg-emerald-50/50 -mx-5 px-5 mt-2 transition-all">
                       <div className="text-sm font-black text-emerald-900 uppercase tracking-tight">Available cash limit</div>

@@ -67,7 +67,7 @@ export const fetchDeliveryWallet = async () => {
         totalCashLimit: Number(walletData.totalCashLimit) || 0,
         availableCashLimit: Number(walletData.availableCashLimit) || 0,
         deliveryWithdrawalLimit: Number(walletData.deliveryWithdrawalLimit ?? walletData.delivery_withdrawal_limit) || 100,
-        // Pocket balance = total balance (includes bonus)
+        // Wallet balance = total balance (includes bonus)
         pocketBalance: walletData.pocketBalance !== undefined ? Number(walletData.pocketBalance) : (Number(walletData.totalBalance) || 0),
         pendingWithdrawals: walletData.pendingWithdrawals || 0,
         joiningBonusClaimed: walletData.joiningBonusClaimed || false,
