@@ -15,6 +15,7 @@ import {
   FileText,
 } from "lucide-react"
 import { orderAPI, restaurantAPI } from "@food/api"
+import OrderChatPanel from "@food/components/shared/OrderChatPanel"
 import { useCart } from "@food/context/CartContext"
 import { toast } from "sonner"
 import { jsPDF } from "jspdf"
@@ -673,6 +674,16 @@ export default function UserOrderDetails() {
             </div>
           ))}
         </div>
+
+        {/* Chat with Restaurant */}
+        <OrderChatPanel
+          orderId={order._id || orderId}
+          orderMongoId={order._id ? String(order._id) : orderId}
+          orderStatus={order.orderStatus || order.status}
+          role="user"
+          senderName={order.userName || ""}
+          getChatHistory={orderAPI.getChatHistory}
+        />
 
         {/* Bill Summary Card */}
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">

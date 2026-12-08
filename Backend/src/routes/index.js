@@ -9,6 +9,7 @@ import uploadRoutes from '../modules/uploads/routes/upload.routes.js';
 import restaurantAdminRoutes from '../modules/food/admin/routes/admin.routes.js';
 import userRoutes from '../modules/food/user/routes/user.routes.js';
 import orderUserRoutes from '../modules/food/orders/routes/order.routes.user.js';
+import orderChatRoutes from '../modules/food/orders/routes/order.routes.chat.js';
 import paymentRoutes from '../core/payments/payment.routes.js';
 import fcmRoutes from '../core/notifications/fcm.routes.js';
 import notificationRoutes from '../core/notifications/notification.routes.js';
@@ -64,6 +65,8 @@ router.use('/v1/food/admin', requireEnabledModule('food'), authMiddleware, requi
 router.use('/v1/food/user', requireEnabledModule('food'), authMiddleware, requireRoles('USER'), userRoutes);
 router.use('/v1/food/notifications', requireEnabledModule('food'), authMiddleware, requireRoles('USER', 'RESTAURANT', 'DELIVERY_PARTNER'), notificationRoutes);
 router.use('/v1/food/orders', requireEnabledModule('food'), authMiddleware, requireRoles('USER'), orderUserRoutes);
+// Chat history accessible by restaurant and delivery partner too
+router.use('/v1/food/orders', requireEnabledModule('food'), authMiddleware, requireRoles('RESTAURANT', 'DELIVERY_PARTNER'), orderChatRoutes);
 router.use('/v1/food/payments', requireEnabledModule('food'), authMiddleware, paymentRoutes);
 router.use('/v1/payments/webhook', webhookRoutes);
 router.use('/v1/fcm-tokens', fcmRoutes);

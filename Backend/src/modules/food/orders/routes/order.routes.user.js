@@ -11,6 +11,7 @@ import {
     getOrderDropOtpUserController,
     updateOrderInstructionsController
 } from '../controllers/order.controller.js';
+import { getOrderChatController } from '../controllers/orderChat.controller.js';
 
 const router = express.Router();
 
@@ -24,5 +25,6 @@ router.get('/:orderId', getOrderByIdUserController);
 router.patch('/:orderId/cancel', cancelOrderController);
 router.patch('/:orderId/ratings', submitOrderRatingsController);
 router.patch('/:orderId/instructions', updateOrderInstructionsController);
+router.get('/:orderId/chat', getOrderChatController);
 
 export default router;

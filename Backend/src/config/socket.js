@@ -396,6 +396,75 @@ export const initSocket = async (server) => {
             }
         });
 
+        // ─── Order Chat ──────────────────────────────────────────────────────────
+        const _lastChatSend = {}; // per-socket throttle
+        socket.on('chat:send', async (data) => {
+            try {
+                if (!data || !data.orderId || typeof data.text !== 'string') return;
+                const text = data.text.trim().slice(0, 500);
+                if (!text) return;
+
+                // Throttle: 1 message/second per socket
+                const now = Date.now();
+                if (now - (_lastChatSend[socket.id] || 0) < 1000) return;
+                _lastChatSend[socket.id] = now;
+
+                const senderRole = String(role || '').toUpperCase();
+                if (!['USER', 'RESTAURANT', 'DELIVERY_PARTNER'].includes(senderRole)) return;
+
+                // Lazy import to avoid circular deps
+                const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
+                const { OrderChatMessage, ACTIVE_ORDER_STATUSES } = await import('../modules/food/orders/models/orderChat.model.js');
+                const mongoose = (await import('mongoose')).default;
+
+                const isMongoId = mongoose.Types.ObjectId.isValid(data.orderId);
+                const query = isMongoId
+                    ? { $or: [{ _id: data.orderId }, { orderId: data.orderId }] }
+                    : { orderId: data.orderId };
+
+                const order = await FoodOrder.findOne(query)
+                    .select('orderStatus userId restaurantId dispatch orderId').lean();
+                if (!order) return;
+
+                // Gate: active orders only
+                if (!ACTIVE_ORDER_STATUSES.has(order.orderStatus)) return;
+
+                // Authorization: sender must be a participant
+                const isUser = senderRole === 'USER' && String(order.userId) === String(userId);
+                const isRestaurant = senderRole === 'RESTAURANT' && String(order.restaurantId) === String(userId);
+                const isDriver = senderRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId);
+                if (!isUser && !isRestaurant && !isDriver) return;
+
+                const roleLabel = senderRole === 'DELIVERY_PARTNER' ? 'driver' : senderRole.toLowerCase();
+
+                const msg = await OrderChatMessage.create({
+                    orderId: order._id,
+                    orderRef: order.orderId,
+                    senderRole: roleLabel,
+                    senderId: userId,
+                    senderName: data.senderName ? String(data.senderName).trim().slice(0, 60) : '',
+                    text,
+                    createdAt: new Date(),
+                });
+
+                const payload = {
+                    _id: msg._id,
+                    orderId: String(order._id),
+                    orderRef: order.orderId,
+                    senderRole: roleLabel,
+                    senderId: String(userId),
+                    senderName: msg.senderName,
+                    text,
+                    createdAt: msg.createdAt.toISOString(),
+                };
+
+                // Broadcast to entire tracking room (user + restaurant + driver all subscribed)
+                io.to(roomNames.tracking(String(order._id))).emit('chat:message', payload);
+            } catch (err) {
+                logger.error(`chat:send error for socket ${socket.id}: ${err.message}`);
+            }
+        });
+
         // Leave tracking room on user navigation away.
         socket.on('leave-tracking', (orderId) => {
             if (!orderId) return;

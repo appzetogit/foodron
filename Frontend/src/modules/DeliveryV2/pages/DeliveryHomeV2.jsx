@@ -27,7 +27,7 @@ import {
   Bell, HelpCircle, AlertTriangle, 
   Wallet, History, User as UserIcon, LayoutGrid,
   Plus, Minus, Navigation2, Target, Play, CheckCircle2, Clock, ChevronDown, ChevronRight,
-  Contact, Package, ShieldCheck, Loader2, Zap, Phone, Navigation
+  Contact, Package, ShieldCheck, Loader2, Zap, Phone, Navigation, MessageCircle
 } from 'lucide-react';
 import useDeliveryPartnerHydration from '@/modules/DeliveryV2/hooks/useDeliveryPartnerHydration';
 import {
@@ -46,6 +46,7 @@ import { useNavigate } from 'react-router-dom';
 import useNotificationInbox from "@food/hooks/useNotificationInbox";
 import { Button } from "@food/components/ui/button";
 import { getUnreadDeliveryNotificationCount } from "@food/utils/deliveryNotifications";
+import OrderChatPanel from "@food/components/shared/OrderChatPanel";
 
 /** Offer identity — must stay in sync with getOrderAlertKey in useDeliveryNotifications. */
 const getIncomingOfferKey = (order = {}) => [
@@ -246,7 +247,7 @@ const CashLimitBlockingModal = ({ isOpen, onClose }) => {
 
 /**
  * DeliveryHomeV2 - Premium 1:1 Match with Original App UI.
- * Featuring logical tab switching for Feed, Pocket, History, and Profile.
+ * Featuring logical tab switching for Feed, Wallet, History, and Profile.
  */
 export default function DeliveryHomeV2({ tab = 'feed' }) {
   const navigate = useNavigate();
@@ -499,6 +500,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
   }, []);
 
   const [showVerification, setShowVerification] = useState(false);
+  const [showDriverChat, setShowDriverChat] = useState(false);
   const [showEmergencyPopup, setShowEmergencyPopup] = useState(false);
   const [profileImage, setProfileImage] = useState(null);
   const [emergencyNumbers, setEmergencyNumbers] = useState({
@@ -1286,7 +1288,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
              </div>
            </div>
          ) : currentTab === 'pocket' ? (
-           <React.Suspense fallback={<div className="min-h-[50vh] flex flex-col items-center justify-center font-poppins"><div className="w-10 h-10 border-4 border-[#FF0000] border-t-transparent rounded-full animate-spin mb-4" /><p className="text-xs font-semibold text-gray-500">Loading Pocket...</p></div>}>
+           <React.Suspense fallback={<div className="min-h-[50vh] flex flex-col items-center justify-center font-poppins"><div className="w-10 h-10 border-4 border-[#FF0000] border-t-transparent rounded-full animate-spin mb-4" /><p className="text-xs font-semibold text-gray-500">Loading Wallet...</p></div>}>
              <PocketV2 />
            </React.Suspense>
          ) : currentTab === 'history' ? (
@@ -1509,13 +1511,38 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
         </motion.div>
       )}
 
+      {/* ─── Chat floating button (active orders only) ─── */}
+      {activeOrder && !showDriverChat && (
+        <motion.button
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          onClick={() => setShowDriverChat(true)}
+          className="fixed bottom-[88px] right-4 z-[220] w-12 h-12 bg-[#FF0000] rounded-full shadow-xl flex items-center justify-center text-white"
+        >
+          <MessageCircle className="w-5 h-5" />
+        </motion.button>
+      )}
+      {activeOrder && showDriverChat && (
+        <div className="fixed inset-x-0 bottom-[72px] z-[250] px-3 pb-2">
+          <OrderChatPanel
+            orderId={activeOrder?.orderMongoId || activeOrder?._id || activeOrder?.orderId}
+            orderMongoId={activeOrder?.orderMongoId || activeOrder?._id ? String(activeOrder?.orderMongoId || activeOrder?._id) : undefined}
+            orderStatus={activeOrder?.orderStatus || activeOrder?.status || "confirmed"}
+            role="driver"
+            senderName={activeOrder?.driverName || "Driver"}
+            getChatHistory={deliveryAPI.getChatHistory}
+            onClose={() => setShowDriverChat(false)}
+          />
+        </div>
+      )}
+
       {/* ─── 3. BOTTOM NAV (Fixed - Compact Pro) ─── */}
       <div className="bg-white border-t border-gray-100 px-8 py-3 pb-6 flex justify-between items-center z-[200] shadow-[0_-5px_20px_rgba(0,0,0,0.05)]">
          <button onClick={() => navigate('/food/delivery/feed')} className={`flex flex-col items-center gap-1 transition-all ${currentTab === 'feed' ? 'text-gray-950 scale-110' : 'text-gray-400 opacity-70'}`}>
             <LayoutGrid className="w-6 h-6" /><span className="text-[11px] font-medium font-sans">Feed</span>
          </button>
          <button onClick={() => navigate('/food/delivery/pocket')} className={`flex flex-col items-center gap-1 transition-all ${currentTab === 'pocket' ? 'text-gray-950 scale-110' : 'text-gray-400 opacity-70'}`}>
-            <Wallet className="w-6 h-6" /><span className="text-[11px] font-medium font-sans">Pocket</span>
+            <Wallet className="w-6 h-6" /><span className="text-[11px] font-medium font-sans">Wallet</span>
          </button>
          <button onClick={() => navigate('/food/delivery/history')} className={`flex flex-col items-center gap-1 transition-all ${currentTab === 'history' ? 'text-gray-950 scale-110' : 'text-gray-400 opacity-70'}`}>
             <History className="w-6 h-6" /><span className="text-[11px] font-medium font-sans">Trip History</span>

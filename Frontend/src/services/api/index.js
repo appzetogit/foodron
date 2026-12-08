@@ -2045,6 +2045,8 @@ export const restaurantAPI = {
     apiClient.delete(`/food/restaurant/advertisements/${String(id)}`, {
       contextModule: "restaurant",
     }),
+  getChatHistory: (orderId) =>
+    apiClient.get(`/food/orders/${String(orderId)}/chat`, { contextModule: "restaurant" }),
 };
 
 function stableStringify(value) {
@@ -2828,6 +2830,8 @@ export const deliveryAPI = {
   /** DELETE /food/delivery/profile (Bearer DELIVERY_PARTNER) */
   deleteAccount: () =>
     apiClient.delete("/food/delivery/profile", { contextModule: "delivery" }),
+  getChatHistory: (orderId) =>
+    apiClient.get(`/food/orders/${String(orderId)}/chat`, { contextModule: "delivery" }),
 };
 
 export const userAPI = {
@@ -3382,6 +3386,8 @@ export const orderAPI = {
       },
       { contextModule: "user" }
     ),
+  getChatHistory: (orderId) =>
+    apiClient.get(`/food/orders/${String(orderId)}/chat`, { contextModule: "user" }),
 };
 
 export const mediaAPI = {
