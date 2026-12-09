@@ -9,6 +9,142 @@ export const CANCELLED_ORDER_STATUSES = [
     'cancelled_by_system',
 ];
 
+/**
+ * Batch fetch in-flight order counts for a list of coupon codes.
+ * Returns Map<upperCaseCode, count>.
+ */
+export async function batchCountGlobalCouponApplications(codes) {
+    const cleanCodes = [...new Set(codes.map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
+    if (!cleanCodes.length) return new Map();
+
+    const rows = await FoodOrder.aggregate([
+        {
+            $match: {
+                orderStatus: { $nin: CANCELLED_ORDER_STATUSES },
+                $or: [
+                    { 'pricing.couponCode': { $in: cleanCodes } },
+                    { 'pricing.appliedCoupon.code': { $in: cleanCodes } },
+                ],
+            },
+        },
+        {
+            $group: {
+                _id: { $ifNull: ['$pricing.couponCode', '$pricing.appliedCoupon.code'] },
+                count: { $sum: 1 },
+            },
+        },
+    ]);
+
+    const map = new Map();
+    for (const r of rows) if (r._id) map.set(String(r._id).toUpperCase(), r.count);
+    return map;
+}
+
+/** Sync version of isCouponUsageAvailable using pre-fetched global count map. */
+export function isCouponUsageAvailableSync(coupon, globalCountMap) {
+    const usageLimit = Number(coupon?.usageLimit);
+    if (!Number.isFinite(usageLimit) || usageLimit <= 0) return true;
+    const stored = Number(coupon?.usedCount || 0);
+    const code = coupon?.couponCode ? String(coupon.couponCode).trim().toUpperCase() : '';
+    const inFlight = code ? (globalCountMap.get(code) ?? 0) : 0;
+    return Math.max(stored, inFlight) < usageLimit;
+}
+
+/** Sync version of isCouponFirstTimeEligible using pre-fetched boolean. */
+export function isCouponFirstTimeEligibleSync(coupon, isFirstOrder) {
+    const needsFirstTime = coupon?.customerScope === 'first-time' || coupon?.isFirstOrderOnly === true;
+    return !needsFirstTime || isFirstOrder;
+}
+
+/** Sync version of isCouponPerUserAvailable using pre-fetched per-user count map. */
+export function isCouponPerUserAvailableSync(coupon, userId, perUserCountMap) {
+    if (!userId || !coupon) return true;
+    const perUserLimit = getEffectivePerUserLimit(coupon);
+    const code = coupon?.couponCode ? String(coupon.couponCode).trim().toUpperCase() : '';
+    const usedCount = code ? (perUserCountMap.get(code) ?? 0) : 0;
+    return usedCount < perUserLimit;
+}
+
+/**
+ * Batch fetch all data needed to run coupon eligibility checks for a list of coupons.
+ * Returns { globalCountMap, perUserCountMap, isFirstOrder }.
+ */
+export async function batchLoadCouponEligibility(coupons, userId, restaurantObjectId, FoodOfferUsageModel, RestaurantCouponUsageModel) {
+    const codes = coupons.map((c) => c.couponCode).filter(Boolean);
+
+    // Parallel: global in-flight counts + per-user order count + per-user usage records
+    const [globalCountMap, userOrderCount, offerUsageRows, couponUsageRows] = await Promise.all([
+        batchCountGlobalCouponApplications(codes),
+        userId
+            ? FoodOrder.countDocuments({
+                userId: new mongoose.Types.ObjectId(String(userId)),
+                ...(restaurantObjectId ? { restaurantId: restaurantObjectId } : {}),
+                orderStatus: { $nin: CANCELLED_ORDER_STATUSES },
+            })
+            : Promise.resolve(0),
+        userId && FoodOfferUsageModel
+            ? FoodOfferUsageModel.find({ userId: new mongoose.Types.ObjectId(String(userId)) })
+                .select('offerId count')
+                .lean()
+            : Promise.resolve([]),
+        userId && RestaurantCouponUsageModel
+            ? RestaurantCouponUsageModel.find({ userId: new mongoose.Types.ObjectId(String(userId)) })
+                .select('couponId count')
+                .lean()
+            : Promise.resolve([]),
+    ]);
+
+    // Also need per-user in-flight counts per code
+    let perUserCountMap = new Map();
+    if (userId && codes.length) {
+        const rows = await FoodOrder.aggregate([
+            {
+                $match: {
+                    userId: new mongoose.Types.ObjectId(String(userId)),
+                    orderStatus: { $nin: CANCELLED_ORDER_STATUSES },
+                    $or: [
+                        { 'pricing.couponCode': { $in: codes.map((c) => String(c).toUpperCase()) } },
+                        { 'pricing.appliedCoupon.code': { $in: codes.map((c) => String(c).toUpperCase()) } },
+                    ],
+                },
+            },
+            {
+                $group: {
+                    _id: { $ifNull: ['$pricing.couponCode', '$pricing.appliedCoupon.code'] },
+                    count: { $sum: 1 },
+                },
+            },
+        ]);
+        for (const r of rows) if (r._id) perUserCountMap.set(String(r._id).toUpperCase(), r.count);
+    }
+
+    // Merge usage record counts into perUserCountMap (take max)
+    for (const u of offerUsageRows) {
+        // We don't have code here — handled downstream via coupon._id lookup
+    }
+
+    const offerUsageById = new Map(offerUsageRows.map((u) => [String(u.offerId), Number(u.count || 0)]));
+    const couponUsageById = new Map(couponUsageRows.map((u) => [String(u.couponId), Number(u.count || 0)]));
+
+    return {
+        globalCountMap,
+        perUserCountMap,
+        offerUsageById,
+        couponUsageById,
+        isFirstOrder: userOrderCount === 0,
+    };
+}
+
+/** Combined per-user availability check using pre-fetched maps (by coupon _id and code). */
+export function isCouponPerUserAvailableFromMaps(coupon, userId, perUserCountMap, usageById, idField) {
+    if (!userId || !coupon) return true;
+    const perUserLimit = getEffectivePerUserLimit(coupon);
+    const code = coupon?.couponCode ? String(coupon.couponCode).trim().toUpperCase() : '';
+    const inFlight = code ? (perUserCountMap.get(code) ?? 0) : 0;
+    const stored = idField && coupon._id ? (usageById.get(String(coupon._id)) ?? 0) : 0;
+    return Math.max(inFlight, stored) < perUserLimit;
+}
+
 export async function countEligibleUserOrders(userId, restaurantObjectId = null) {
     if (!userId || !mongoose.Types.ObjectId.isValid(String(userId))) return 0;
     const filter = {

@@ -28,12 +28,13 @@ import { invalidateCache } from '../../../../middleware/cache.js';
 import {
     buildActivePublicOfferFilter,
     buildActiveRestaurantCouponFilter,
-    isCouponFirstTimeEligible,
-    isCouponPerUserAvailable,
     isCouponWithinDateWindow,
-    isCouponUsageAvailable,
     resolveRestaurantObjectId,
     getCouponCartEligibility,
+    batchLoadCouponEligibility,
+    isCouponUsageAvailableSync,
+    isCouponFirstTimeEligibleSync,
+    isCouponPerUserAvailableFromMaps,
 } from '../../shared/coupon.util.js';
 import { buildFssaiInfo, getFssaiSettings, isFssaiBlocked, FSSAI_BLOCKED_MESSAGE } from './fssaiExpiry.service.js';
 
@@ -2878,18 +2879,19 @@ export const listPublicOffers = async (query = {}) => {
 
     const { FoodOfferUsage } = await import('../../admin/models/offerUsage.model.js');
 
+    // Batch-load all eligibility data upfront — eliminates N+1 per-coupon DB queries
+    const adminElig = await batchLoadCouponEligibility(list, userId, resolvedRestaurantObjectId, FoodOfferUsage, null);
+
     const adminOffers = [];
     for (const o of list) {
-        if (!isCouponWithinDateWindow(o, now) || !(await isCouponUsageAvailable(o))) continue;
+        if (!isCouponWithinDateWindow(o, now) || !isCouponUsageAvailableSync(o, adminElig.globalCountMap)) continue;
 
         const { minOrderValue, meetsMinOrder, amountToUnlock, estimatedDiscount, displayDiscount } =
             getCouponCartEligibility(o, numericSubtotal);
 
         if (userId) {
-            const firstOk = await isCouponFirstTimeEligible(o, userId, resolvedRestaurantObjectId);
-            if (!firstOk) continue;
-            const perUserOk = await isCouponPerUserAvailable(o, userId, FoodOfferUsage, 'offerId');
-            if (!perUserOk) continue;
+            if (!isCouponFirstTimeEligibleSync(o, adminElig.isFirstOrder)) continue;
+            if (!isCouponPerUserAvailableFromMaps(o, userId, adminElig.perUserCountMap, adminElig.offerUsageById, 'offerId')) continue;
         }
 
         const restaurant = o.restaurantId && typeof o.restaurantId === 'object' ? o.restaurantId : null;
@@ -2953,18 +2955,19 @@ export const listPublicOffers = async (query = {}) => {
         const restDocs = await FoodRestaurant.find({ _id: { $in: restIds } }).select('_id restaurantId restaurantNameNormalized profileImage estimatedDeliveryTime rating').lean();
         const restMap = new Map(restDocs.map((r) => [String(r._id), r]));
 
+        // Batch-load all eligibility data upfront — eliminates N+1 per-coupon DB queries
+        const restElig = await batchLoadCouponEligibility(dbCoupons, userId, resolvedRestaurantObjectId, null, RestaurantCouponUsage);
+
         for (const c of dbCoupons) {
             if (c.showInCart === false) continue;
-            if (!isCouponWithinDateWindow(c, now) || !(await isCouponUsageAvailable(c))) continue;
+            if (!isCouponWithinDateWindow(c, now) || !isCouponUsageAvailableSync(c, restElig.globalCountMap)) continue;
 
             const { minOrderValue, meetsMinOrder, amountToUnlock, estimatedDiscount, displayDiscount } =
                 getCouponCartEligibility(c, numericSubtotal);
 
             if (userId) {
-                const firstOk = await isCouponFirstTimeEligible(c, userId, resolvedRestaurantObjectId);
-                if (!firstOk) continue;
-                const perUserOk = await isCouponPerUserAvailable(c, userId, RestaurantCouponUsage, 'couponId');
-                if (!perUserOk) continue;
+                if (!isCouponFirstTimeEligibleSync(c, restElig.isFirstOrder)) continue;
+                if (!isCouponPerUserAvailableFromMaps(c, userId, restElig.perUserCountMap, restElig.couponUsageById, 'couponId')) continue;
             }
 
             const rest = restMap.get(String(c.restaurantId));
