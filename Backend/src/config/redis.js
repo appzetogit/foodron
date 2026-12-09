@@ -15,7 +15,11 @@ export const createRedisClient = () => {
     }
 
     const client = createClient({
-        url: config.redisUrl
+        url: config.redisUrl,
+        socket: {
+            keepAlive: 5000,
+            reconnectStrategy: (retries) => Math.min(retries * 100, 3000),
+        },
     });
 
     client.on('error', (err) => logger.error(`Redis Client Error: ${err.message}`));

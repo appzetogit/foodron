@@ -34,10 +34,14 @@ module.exports = {
             name: 'fudron-backend',
             script: path.join(CWD, 'server.js'),
             cwd: CWD,
-            exec_mode: 'fork',
-            instances: 1,
+            // cluster mode uses all CPU cores; Socket.IO syncs via Redis adapter
+            // PREREQUISITE: REDIS_ENABLED=true + REDIS_URL must be set in .env
+            exec_mode: 'cluster',
+            instances: 'max',
             autorestart: true,
-            // Heap was sitting at ~90% before this; restart rather than let V8 thrash.
+            watch: false,
+            // Tell V8 to GC more aggressively before hitting the RSS ceiling
+            node_args: '--max-old-space-size=512',
             max_memory_restart: '600M',
             kill_timeout: 10000,
             time: true,
@@ -45,10 +49,15 @@ module.exports = {
         },
 
         // Activates scheduled orders at T-15 and runs the 30-min stuck-order watchdog.
-        worker('fudron-worker-order', 'src/queues/workers/order.worker.js'),
+        worker('fudron-worker-order', 'src/queues/workers/order.worker.js', {
+            kill_timeout: 30000,
+        }),
 
-        // Wallet credits, payment capture, refunds.
-        worker('fudron-worker-payment', 'src/queues/workers/payment.worker.js'),
+        // Wallet credits, payment capture, refunds — higher memory for COD-heavy traffic.
+        worker('fudron-worker-payment', 'src/queues/workers/payment.worker.js', {
+            max_memory_restart: '800M',
+            kill_timeout: 30000,
+        }),
 
         // High-frequency delivery-partner location persistence.
         worker('fudron-worker-tracking', 'src/queues/workers/tracking.worker.js', {
