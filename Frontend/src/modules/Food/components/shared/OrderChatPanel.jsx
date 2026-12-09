@@ -58,9 +58,13 @@ export default function OrderChatPanel({
   orderStatus,
   role = "user",
   senderName = "",
+  recipientRole: defaultRecipientRole = null,
   getChatHistory,
   onClose,
 }) {
+  // user can toggle between chatting with restaurant or driver
+  const defaultRecipient = defaultRecipientRole || (role === "user" ? "restaurant" : "user")
+  const [recipientRole, setRecipientRole] = useState(defaultRecipient)
   const [messages, setMessages] = useState([])
   const [text, setText] = useState("")
   const [connected, setConnected] = useState(false)
@@ -112,6 +116,10 @@ export default function OrderChatPanel({
 
     socket.on("disconnect", () => setConnected(false))
 
+    socket.on("chat:error", (data) => {
+      console.warn("chat:error", data?.error)
+    })
+
     socket.on("chat:message", (msg) => {
       if (String(msg.orderId) !== String(roomId) && String(msg.orderRef) !== String(orderId)) return
       setMessages((prev) => {
@@ -141,9 +149,10 @@ export default function OrderChatPanel({
       orderId: roomId,
       text: trimmed,
       senderName,
+      recipientRole,
     })
     setText("")
-  }, [text, roomId, senderName])
+  }, [text, roomId, senderName, recipientRole])
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -188,6 +197,21 @@ export default function OrderChatPanel({
         </div>
       )}
 
+      {/* Recipient selector — only for user role when active */}
+      {role === "user" && isActive && (
+        <div className="flex border-b border-gray-100 bg-gray-50">
+          {["restaurant", "driver"].map((r) => (
+            <button
+              key={r}
+              onClick={() => setRecipientRole(r)}
+              className={`flex-1 py-1.5 text-xs font-semibold capitalize transition-colors ${recipientRole === r ? "text-[#FF0000] border-b-2 border-[#FF0000] bg-white" : "text-gray-400"}`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Messages */}
       {isOpen && <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 min-h-[180px] max-h-[320px]">
         {loading && (
@@ -198,7 +222,16 @@ export default function OrderChatPanel({
             {isActive ? "No messages yet. Say hello!" : "No messages in this order."}
           </p>
         )}
-        {messages.map((msg, i) => {
+        {messages.filter(msg => {
+          // For user: show only messages in the selected conversation (by recipientRole)
+          if (role === "user") {
+            // my sent messages to this recipient, or messages from this recipient to me
+            return (msg.senderRole === "user" && msg.recipientRole === recipientRole) ||
+                   (msg.senderRole === recipientRole)
+          }
+          // restaurant/driver: show messages where they are sender or recipient
+          return !msg.recipientRole || msg.recipientRole === role || msg.senderRole === role
+        }).map((msg, i) => {
           const selfRole = role === "driver" ? "driver" : role
           const isMine = msg.senderRole === selfRole
           return (

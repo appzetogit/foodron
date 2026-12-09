@@ -9,6 +9,7 @@ const msgSchema = new mongoose.Schema({
     orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'FoodOrder', required: true, index: true },
     orderRef: { type: String, index: true }, // human-readable orderId e.g. FOD-XXXXX
     senderRole: { type: String, enum: ['user', 'restaurant', 'driver'], required: true },
+    recipientRole: { type: String, enum: ['user', 'restaurant', 'driver'], default: null },
     senderId: { type: mongoose.Schema.Types.ObjectId, required: true },
     senderName: { type: String, default: '' },
     text: { type: String, required: true, maxlength: 500, trim: true },

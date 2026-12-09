@@ -235,21 +235,64 @@ export const initSocket = async (server) => {
         // ─── Live Tracking Events ───────────────────────────────────────
 
         // Users / restaurants subscribe to an order's real-time tracking room.
-        socket.on('join-tracking', (orderId) => {
+        socket.on('join-tracking', async (orderId) => {
             if (!orderId) return;
-            const role = socket.user?.role;
-            if (role !== 'USER' && role !== 'RESTAURANT' && role !== 'DELIVERY_PARTNER' && role !== 'SELLER' && role !== 'ADMIN') return;
+            const joinRole = socket.user?.role;
+            if (!joinRole) return;
+            const isAdmin = joinRole === 'ADMIN' || joinRole === 'EMPLOYEE';
+            if (!isAdmin) {
+                // Verify caller is a participant of this order before joining
+                try {
+                    const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
+                    const mongoose = (await import('mongoose')).default;
+                    const isMongoId = mongoose.Types.ObjectId.isValid(orderId);
+                    const query = isMongoId ? { $or: [{ _id: orderId }, { orderId }] } : { orderId };
+                    const order = await FoodOrder.findOne(query)
+                        .select('userId restaurantId dispatch').lean();
+                    if (!order) return;
+                    const ok =
+                        (joinRole === 'USER' && String(order.userId) === String(userId)) ||
+                        (joinRole === 'RESTAURANT' && String(order.restaurantId) === String(userId)) ||
+                        (joinRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId)) ||
+                        joinRole === 'SELLER';
+                    if (!ok) return;
+                } catch (e) {
+                    logger.error(`join-tracking auth error: ${e.message}`);
+                    return;
+                }
+            }
             const room = roomNames.tracking(orderId);
             socket.join(room);
-            logger.info(`Socket ${socket.id} (${role}:${userId}) joined tracking room ${room}`);
+            logger.info(`Socket ${socket.id} (${joinRole}:${userId}) joined tracking room ${room}`);
             socket.emit('tracking-room-joined', { room, orderId: String(orderId) });
         });
 
         // Backward-compatible alias used by some quick-commerce screens.
-        socket.on('join_order', (orderId) => {
+        socket.on('join_order', async (orderId) => {
             if (!orderId) return;
-            const role = socket.user?.role;
-            if (role !== 'USER' && role !== 'RESTAURANT' && role !== 'DELIVERY_PARTNER' && role !== 'SELLER' && role !== 'ADMIN') return;
+            const joinRole = socket.user?.role;
+            if (!joinRole) return;
+            const isAdmin = joinRole === 'ADMIN' || joinRole === 'EMPLOYEE';
+            if (!isAdmin) {
+                try {
+                    const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
+                    const mongoose = (await import('mongoose')).default;
+                    const isMongoId = mongoose.Types.ObjectId.isValid(orderId);
+                    const query = isMongoId ? { $or: [{ _id: orderId }, { orderId }] } : { orderId };
+                    const order = await FoodOrder.findOne(query)
+                        .select('userId restaurantId dispatch').lean();
+                    if (!order) return;
+                    const ok =
+                        (joinRole === 'USER' && String(order.userId) === String(userId)) ||
+                        (joinRole === 'RESTAURANT' && String(order.restaurantId) === String(userId)) ||
+                        (joinRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId)) ||
+                        joinRole === 'SELLER';
+                    if (!ok) return;
+                } catch (e) {
+                    logger.error(`join_order auth error: ${e.message}`);
+                    return;
+                }
+            }
             const room = roomNames.tracking(orderId);
             socket.join(room);
             socket.emit('tracking-room-joined', { room, orderId: String(orderId) });
@@ -398,19 +441,27 @@ export const initSocket = async (server) => {
 
         // ─── Order Chat ──────────────────────────────────────────────────────────
         const _lastChatSend = {}; // per-socket throttle
-        socket.on('chat:send', async (data) => {
+        socket.on('chat:send', async (data, ack) => {
+            const reply = (err, payload) => {
+                if (typeof ack === 'function') ack(err ? { error: err } : { ok: true, message: payload });
+                if (err) socket.emit('chat:error', { error: err, orderId: data?.orderId });
+            };
             try {
-                if (!data || !data.orderId || typeof data.text !== 'string') return;
+                if (!data || !data.orderId || typeof data.text !== 'string') return reply('invalid_payload');
                 const text = data.text.trim().slice(0, 500);
-                if (!text) return;
+                if (!text) return reply('empty_message');
 
                 // Throttle: 1 message/second per socket
                 const now = Date.now();
-                if (now - (_lastChatSend[socket.id] || 0) < 1000) return;
+                if (now - (_lastChatSend[socket.id] || 0) < 1000) return reply('rate_limited');
                 _lastChatSend[socket.id] = now;
 
                 const senderRole = String(role || '').toUpperCase();
-                if (!['USER', 'RESTAURANT', 'DELIVERY_PARTNER'].includes(senderRole)) return;
+                if (!['USER', 'RESTAURANT', 'DELIVERY_PARTNER'].includes(senderRole)) return reply('unauthorized');
+
+                const VALID_RECIPIENT_ROLES = new Set(['user', 'restaurant', 'driver']);
+                const recipientRole = data.recipientRole && VALID_RECIPIENT_ROLES.has(data.recipientRole)
+                    ? data.recipientRole : null;
 
                 // Lazy import to avoid circular deps
                 const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
@@ -424,16 +475,16 @@ export const initSocket = async (server) => {
 
                 const order = await FoodOrder.findOne(query)
                     .select('orderStatus userId restaurantId dispatch orderId').lean();
-                if (!order) return;
+                if (!order) return reply('order_not_found');
 
                 // Gate: active orders only
-                if (!ACTIVE_ORDER_STATUSES.has(order.orderStatus)) return;
+                if (!ACTIVE_ORDER_STATUSES.has(order.orderStatus)) return reply('order_not_active');
 
                 // Authorization: sender must be a participant
                 const isUser = senderRole === 'USER' && String(order.userId) === String(userId);
                 const isRestaurant = senderRole === 'RESTAURANT' && String(order.restaurantId) === String(userId);
                 const isDriver = senderRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId);
-                if (!isUser && !isRestaurant && !isDriver) return;
+                if (!isUser && !isRestaurant && !isDriver) return reply('not_participant');
 
                 const roleLabel = senderRole === 'DELIVERY_PARTNER' ? 'driver' : senderRole.toLowerCase();
 
@@ -441,6 +492,7 @@ export const initSocket = async (server) => {
                     orderId: order._id,
                     orderRef: order.orderId,
                     senderRole: roleLabel,
+                    recipientRole: recipientRole || null,
                     senderId: userId,
                     senderName: data.senderName ? String(data.senderName).trim().slice(0, 60) : '',
                     text,
@@ -452,16 +504,19 @@ export const initSocket = async (server) => {
                     orderId: String(order._id),
                     orderRef: order.orderId,
                     senderRole: roleLabel,
+                    recipientRole: recipientRole || null,
                     senderId: String(userId),
                     senderName: msg.senderName,
                     text,
                     createdAt: msg.createdAt.toISOString(),
                 };
 
-                // Broadcast to entire tracking room (user + restaurant + driver all subscribed)
+                // Broadcast to full tracking room; frontend filters by recipientRole
                 io.to(roomNames.tracking(String(order._id))).emit('chat:message', payload);
+                reply(null, payload);
             } catch (err) {
                 logger.error(`chat:send error for socket ${socket.id}: ${err.message}`);
+                reply('server_error');
             }
         });
 
