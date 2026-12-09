@@ -42,9 +42,34 @@ const pickRestaurantImage = (restaurant) => {
   return normalizeImageUrl(firstValid || "")
 }
 
+const PAGE_LIMIT = 60
+
+const transformRestaurant = (restaurant) => {
+  const slug =
+    restaurant?.slug ||
+    String(restaurant?.name || "")
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, "-")
+  const cuisine = Array.isArray(restaurant?.cuisines) && restaurant.cuisines.length > 0
+    ? restaurant.cuisines[0]
+    : "Multi-cuisine"
+  return {
+    id: restaurant?._id || restaurant?.restaurantId || slug,
+    slug,
+    name: restaurant?.name || "Unknown Restaurant",
+    cuisine,
+    rating: Number(restaurant?.rating || 0) || 4.5,
+    deliveryTime: restaurant?.estimatedDeliveryTime || (restaurant?.estimatedDeliveryTimeMinutes ? `${restaurant.estimatedDeliveryTimeMinutes} mins` : "25-30 mins"),
+    distance: restaurant?.distance ? (typeof restaurant.distance === 'number' ? `${restaurant.distance.toFixed(1)} km` : restaurant.distance) : "1.2 km",
+    priceRange: restaurant?.priceRange || "$$",
+    image: pickRestaurantImage(restaurant),
+  }
+}
+
 export default function Restaurants() {
   const { addFavorite, removeFavorite, isFavorite, activeAddress } = useProfile()
-  
+
   const userLocation = useMemo(() => {
     if (!activeAddress) return null
     return {
@@ -56,66 +81,60 @@ export default function Restaurants() {
   const { zoneId } = useZone(userLocation)
   const [restaurants, setRestaurants] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
   const showRestaurantsSkeleton = useDelayedLoading(loading)
 
   useEffect(() => {
     let cancelled = false
+    setPage(1)
+    setRestaurants([])
+    setHasMore(false)
 
     const fetchRestaurants = async () => {
       try {
         setLoading(true)
-        const params = { limit: 60 }
-        if (zoneId) {
-          params.zoneId = zoneId
-        }
-        // Use client TTL cache — list rarely needs forced bust on every mount.
+        const params = { limit: PAGE_LIMIT, page: 1 }
+        if (zoneId) params.zoneId = zoneId
         const response = await restaurantAPI.getRestaurants(params)
-        const list =
-          response?.data?.data?.restaurants ||
-          response?.data?.restaurants ||
-          []
+        const data = response?.data?.data || response?.data || {}
+        const list = data?.restaurants || []
+        const total = data?.total || 0
         if (cancelled) return
-
-        const transformed = list.map((restaurant) => {
-          const slug =
-            restaurant?.slug ||
-            String(restaurant?.name || "")
-              .toLowerCase()
-              .trim()
-              .replace(/\s+/g, "-")
-          const cuisine = Array.isArray(restaurant?.cuisines) && restaurant.cuisines.length > 0
-            ? restaurant.cuisines[0]
-            : "Multi-cuisine"
-          return {
-            id: restaurant?._id || restaurant?.restaurantId || slug,
-            slug,
-            name: restaurant?.name || "Unknown Restaurant",
-            cuisine,
-            rating: Number(restaurant?.rating || 0) || 4.5,
-            deliveryTime: restaurant?.estimatedDeliveryTime || (restaurant?.estimatedDeliveryTimeMinutes ? `${restaurant.estimatedDeliveryTimeMinutes} mins` : "25-30 mins"),
-            distance: restaurant?.distance ? (typeof restaurant.distance === 'number' ? `${restaurant.distance.toFixed(1)} km` : restaurant.distance) : "1.2 km",
-            priceRange: restaurant?.priceRange || "$$",
-            image: pickRestaurantImage(restaurant),
-          }
-        })
-
-        setRestaurants(transformed)
-      } catch (error) {
-        if (!cancelled) {
-          setRestaurants([])
-        }
+        setRestaurants(list.map(transformRestaurant))
+        setHasMore(list.length === PAGE_LIMIT && list.length < total)
+      } catch {
+        if (!cancelled) setRestaurants([])
       } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchRestaurants()
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [zoneId])
+
+  const loadMore = async () => {
+    if (loadingMore) return
+    setLoadingMore(true)
+    try {
+      const nextPage = page + 1
+      const params = { limit: PAGE_LIMIT, page: nextPage }
+      if (zoneId) params.zoneId = zoneId
+      const response = await restaurantAPI.getRestaurants(params)
+      const data = response?.data?.data || response?.data || {}
+      const list = data?.restaurants || []
+      const total = data?.total || 0
+      setRestaurants((prev) => [...prev, ...list.map(transformRestaurant)])
+      setPage(nextPage)
+      setHasMore(list.length === PAGE_LIMIT && restaurants.length + list.length < total)
+    } catch {
+      // keep existing list
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const hasRestaurants = restaurants.length > 0
 
@@ -233,6 +252,19 @@ export default function Restaurants() {
                 </ScrollReveal>
               )
             })}
+          </div>
+        )}
+
+        {hasMore && (
+          <div className="flex justify-center pt-4 pb-2">
+            <Button
+              onClick={loadMore}
+              disabled={loadingMore}
+              variant="outline"
+              className="px-8 py-2 rounded-full border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+            >
+              {loadingMore ? "Loading..." : "Load More"}
+            </Button>
           </div>
         )}
       </div>
