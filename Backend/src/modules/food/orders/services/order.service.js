@@ -6511,7 +6511,7 @@ export async function recoverStuckOrders() {
     const stuckOrders = await FoodOrder.find({
       orderStatus: { $in: transientStates },
       updatedAt: { $lt: thresholdDate }
-    });
+    }).limit(100); // process max 100 per sweep to avoid connection pool saturation
 
     if (stuckOrders.length === 0) {
       // logger.info('Watchdog: No stuck orders found to recover.');

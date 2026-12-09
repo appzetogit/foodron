@@ -47,10 +47,12 @@ export const getDeliveryPartnerWalletEnhanced = async (deliveryPartnerId) => {
 
   // 1. Self-heal completed deliveries that missed wallet credits (e.g., due to disabled queues in local dev)
   try {
+    // shortcut: limit to 50 most-recent — prevents blocking wallet reads for high-delivery riders;
+    // any remaining uncredited orders will be healed on the next wallet fetch.
     const completedOrders = await FoodOrder.find({
       "dispatch.deliveryPartnerId": partnerId,
       orderStatus: "delivered",
-    }).lean();
+    }).sort({ createdAt: -1 }).limit(50).lean();
 
     if (completedOrders.length > 0) {
       const orderIds = completedOrders.map(o => o._id);

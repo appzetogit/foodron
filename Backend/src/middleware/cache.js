@@ -58,10 +58,17 @@ export const invalidateCache = async (pattern) => {
     if (!redis || !redis.isReady) return;
 
     try {
-        const keys = await redis.keys(pattern);
-        if (keys.length > 0) {
-            await redis.del(keys);
-            logger.info(`Invalidated ${keys.length} cache keys matching: ${pattern}`);
+        // Use SCAN instead of KEYS — KEYS is O(N) and blocks Redis during full keyspace scan
+        const keysToDelete = [];
+        let cursor = 0;
+        do {
+            const reply = await redis.scan(cursor, { MATCH: pattern, COUNT: 100 });
+            cursor = reply.cursor;
+            keysToDelete.push(...reply.keys);
+        } while (cursor !== 0);
+        if (keysToDelete.length > 0) {
+            await redis.del(keysToDelete);
+            logger.info(`Invalidated ${keysToDelete.length} cache keys matching: ${pattern}`);
         }
     } catch (err) {
         logger.error(`Cache invalidation error: ${err.message}`);

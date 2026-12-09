@@ -209,6 +209,9 @@ const deliveryPartnerSchema = new mongoose.Schema(
 // Indices
 deliveryPartnerSchema.index({ lastLocation: '2dsphere' });
 deliveryPartnerSchema.index({ 'driverVehicles.vehicleNumber': 1 }, { unique: true, sparse: true });
+// Dispatch hot path: every new order does find({ availabilityStatus, status })
+deliveryPartnerSchema.index({ availabilityStatus: 1, status: 1 });
+deliveryPartnerSchema.index({ status: 1, availabilityStatus: 1, lastLat: 1, lastLng: 1 });
 
 export const FoodDeliveryPartner = mongoose.model('FoodDeliveryPartner', deliveryPartnerSchema, 'food_delivery_partners');
 

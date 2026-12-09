@@ -9,6 +9,8 @@ import { processSubscriptionJob } from '../processors/subscription.processor.js'
 
 const defaultJobOptions = {
     attempts: 3,
+    removeOnComplete: { count: 1000 },
+    removeOnFail: { count: 5000 },
     backoff: { type: 'exponential', delay: 1000 }
 };
 

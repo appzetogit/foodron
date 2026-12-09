@@ -139,7 +139,6 @@ const findRestaurantUsingPhoneLast10 = async (phoneLast10, excludeRestaurantId =
     }
 
     const duplicateRestaurant = await FoodRestaurant.findOne(query).select('_id').lean();
-    console.log('QUERY RESULT', duplicateRestaurant);
     return duplicateRestaurant;
 };
 
@@ -151,7 +150,6 @@ export const validateRestaurantPhoneUniqueness = async ({
     restaurantId = null,
     currentRestaurant = null
 }) => {
-    console.log('VALIDATE PHONE', ownerPhone, primaryContactNumber);
     const currentOwnerLast10 =
         currentRestaurant?.ownerPhoneLast10 ||
         normalizePhone(currentRestaurant?.ownerPhone).last10 ||
@@ -707,8 +705,7 @@ const notifyAdminsAboutRestaurantProfileReview = async (restaurantId, restaurant
 //             restaurantData.menuImages = menuImages;
 //         }
 
-//         console.log("Looking for existing restaurant with:", { ownerPhoneDigits, ownerPhoneLast10, authUserId });
-//         let existingRestaurant = null;
+// //         let existingRestaurant = null;
 
 //         if (authUserId) {
 //             existingRestaurant = await FoodRestaurant.findById(authUserId);
@@ -723,8 +720,7 @@ const notifyAdminsAboutRestaurantProfileReview = async (restaurantId, restaurant
 //             });
 //         }
 
-//         console.log("Found existingRestaurant?", !!existingRestaurant, existingRestaurant?.status);
-//         let restaurant;
+// //         let restaurant;
 
 //         if (existingRestaurant) {
 //             if (existingRestaurant.status === 'rejected') {
@@ -990,7 +986,6 @@ const buildStep1Data = (payload) => {
 };
 
 export const saveOnboardingStep = async (stepNum, payload, files) => {
-    console.log('SERVICE HIT');
     const step = Number(stepNum);
     if (![1, 2, 3].includes(step)) {
         throw new ValidationError('Invalid onboarding step');
@@ -1409,7 +1404,6 @@ export const registerRestaurant = async (payload, files, authUserId) => {
             restaurantData.menuImages = menuImages;
         }
 
-        console.log("Looking for existing restaurant with:", { ownerPhoneDigits, ownerPhoneLast10, authUserId });
 
         // FIX: Search by phone first so a previously-rejected restaurant is always
         // found, regardless of whether authUserId resolves to a different document.
@@ -1425,7 +1419,6 @@ export const registerRestaurant = async (payload, files, authUserId) => {
             existingRestaurant = await FoodRestaurant.findById(authUserId);
         }
 
-        console.log("Found existingRestaurant?", !!existingRestaurant, existingRestaurant?.status);
         let restaurant;
 
         if (existingRestaurant) {

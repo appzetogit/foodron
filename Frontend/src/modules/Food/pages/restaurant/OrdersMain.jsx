@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, memo } from "react";
+import React, { useState, useEffect, useRef, useCallback, memo, useMemo } from "react";
 import { generateOrderInvoice } from "../../utils/printOrderInvoice";
 import { useNavigate } from "react-router-dom";
 import {
@@ -338,7 +338,7 @@ function CompletedOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
     );
   }
 
-  const filteredOrders = orders.filter(o => {
+  const filteredOrders = useMemo(() => orders.filter(o => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -346,7 +346,7 @@ function CompletedOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
       String(o.customerName || "").toLowerCase().includes(q) ||
       String(o.itemsSummary || "").toLowerCase().includes(q)
     );
-  });
+  }), [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6">
@@ -566,7 +566,7 @@ function CancelledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
     );
   }
 
-  const filteredOrders = orders.filter(o => {
+  const filteredOrders = useMemo(() => orders.filter(o => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -574,7 +574,7 @@ function CancelledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
       String(o.customerName || "").toLowerCase().includes(q) ||
       String(o.itemsSummary || "").toLowerCase().includes(q)
     );
-  });
+  }), [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6">
@@ -835,7 +835,7 @@ function AllOrders({
     );
   }
 
-  const filteredOrders = orders
+  const filteredOrders = useMemo(() => orders
     .filter((o) => {
       if (!searchQuery) return true;
       const q = searchQuery.toLowerCase();
@@ -845,7 +845,8 @@ function AllOrders({
         String(o.itemsSummary || "").toLowerCase().includes(q)
       );
     })
-    .sort(compareLiveOrdersForRestaurant);
+    .sort(compareLiveOrdersForRestaurant),
+  [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6 md:pt-0">
@@ -3886,7 +3887,7 @@ function PreparingOrders({
     );
   }
 
-  const filteredOrders = orders.filter((o) => {
+  const filteredOrders = useMemo(() => orders.filter((o) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -3894,7 +3895,7 @@ function PreparingOrders({
       String(o.customerName || "").toLowerCase().includes(q) ||
       String(o.itemsSummary || "").toLowerCase().includes(q)
     );
-  });
+  }), [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6">
