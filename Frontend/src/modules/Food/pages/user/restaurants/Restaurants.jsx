@@ -14,6 +14,7 @@ import { useLocation } from "@food/hooks/useLocation"
 import { restaurantAPI } from "@food/api"
 import { API_BASE_URL } from "@food/api/config"
 import { useDelayedLoading } from "@food/hooks/useDelayedLoading"
+import OptimizedImage from "@food/components/OptimizedImage"
 
 const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api(?:\/v\d+)?\/?$/, "")
 
@@ -63,7 +64,7 @@ export default function Restaurants() {
     const fetchRestaurants = async () => {
       try {
         setLoading(true)
-        const params = { limit: 300 }
+        const params = { limit: 60 }
         if (zoneId) {
           params.zoneId = zoneId
         }
@@ -216,10 +217,13 @@ export default function Restaurants() {
                         </CardContent>
 
                         <div className="w-36 sm:w-44 md:w-56 lg:w-64 xl:w-72 flex-shrink-0 relative overflow-hidden group/image">
-                          <img
-                            src={restaurant.image || "https://via.placeholder.com/400x300?text=Restaurant"}
+                          <OptimizedImage
+                            src={restaurant.image}
                             alt={restaurant.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full"
+                            objectFit="cover"
+                            sizes="(max-width: 640px) 144px, (max-width: 768px) 176px, (max-width: 1024px) 224px, 288px"
+                            priority={index < 4}
                           />
                           <div className="absolute inset-0 bg-gradient-to-l from-black/20 dark:from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>

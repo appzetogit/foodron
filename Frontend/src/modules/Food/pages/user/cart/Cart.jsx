@@ -49,7 +49,6 @@ import {
   normalizeRestaurantLocation,
 } from "@food/utils/geo"
 import zoopSound from "@food/assets/audio/zomato_sms.mp3"
-import deliveryBoyGif from "@/assets/Delivery Boy.gif"
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
 const debugError = (...args) => { }

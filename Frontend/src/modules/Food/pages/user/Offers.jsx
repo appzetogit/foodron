@@ -8,6 +8,7 @@ import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { toast } from "sonner"
 import { RestaurantGridSkeleton } from "@food/components/ui/loading-skeletons"
 import { useDelayedLoading } from "@food/hooks/useDelayedLoading"
+import OptimizedImage from "@food/components/OptimizedImage"
 
 // Import banner image
 import offerBanner from "@food/assets/offerpagebanner.png"
@@ -111,10 +112,12 @@ export default function Offers() {
                       <div className="group">
                         {/* Image Container */}
                         <div className="relative h-32 sm:h-36 rounded-xl overflow-hidden mb-2">
-                          <img 
-                            src={dish.dishImage || dish.restaurantImage || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop"} 
+                          <OptimizedImage
+                            src={dish.dishImage || dish.restaurantImage}
                             alt={dish.dishName}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-full group-hover:scale-105 transition-transform duration-300"
+                            objectFit="cover"
+                            sizes="(max-width: 640px) 50vw, 300px"
                           />
                           {/* Offer Badge */}
                           <div className="absolute top-2 left-2 bg-[#FF0000] text-white text-[10px] sm:text-xs font-semibold px-2 py-1 rounded">
