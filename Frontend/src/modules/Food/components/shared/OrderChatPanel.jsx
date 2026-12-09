@@ -103,7 +103,7 @@ export default function OrderChatPanel({
 
     const socket = io(backendUrl, {
       path: "/socket.io/",
-      transports: ["polling", "websocket"],
+      transports: ["websocket"],
       reconnection: true,
       auth: { token },
     })

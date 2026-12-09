@@ -32,7 +32,7 @@ const ENTITY_OPTIONS = [
   { value: "both", label: "Food + Add-ons", hint: "Sheets: Foods and Addons" },
 ]
 
-const POLL_MS = 2000
+const POLL_MS = 3000
 const PREVIEW_LIMIT = 200
 
 const errorMessageOf = (error, fallback) =>

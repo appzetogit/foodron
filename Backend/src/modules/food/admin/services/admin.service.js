@@ -1551,7 +1551,7 @@ export async function getTransactionReport(query = {}) {
     const [total, transactionRows, summaryRows, addonEarningsRows] = await Promise.all([
         FoodTransaction.countDocuments(match),
         FoodTransaction.find(match)
-            .populate('orderId')
+            .populate('orderId', 'orderId orderStatus pricing riderEarning platformProfit createdAt')
             .populate('userId', 'name')
             .populate('restaurantId', 'restaurantName')
             .sort({ createdAt: -1 })
@@ -3336,7 +3336,7 @@ export async function getContactMessages(query = {}) {
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
-            .populate('userId')
+            .populate('userId', 'name email phone restaurantName ownerEmail ownerPhone')
             .lean(),
         FeedbackExperience.countDocuments(filter)
     ]);

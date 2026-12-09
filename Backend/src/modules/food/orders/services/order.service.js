@@ -5124,6 +5124,7 @@ export async function listOrdersAvailableDelivery(deliveryPartnerId, query) {
 
   const orders = await FoodOrder.find(filter)
     .sort({ createdAt: -1 })
+    .limit(500) // safety cap: active orders only, >500 would indicate a data anomaly
     .populate("userId", "name phone email")
     .populate("restaurantId", "restaurantName name address phone ownerPhone location profileImage")
     .lean();
