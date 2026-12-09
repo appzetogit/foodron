@@ -229,21 +229,15 @@ export default function Home() {
     return () => clearInterval(intervalId);
   }, []);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPlaceholderIndex((prev) => (prev + 1) % placeholders.length);
-    }, 2000);
-    return () => clearInterval(interval);
-  }, []);
-
   // Hero shows the banners admin configured (hero-banner-management); default image only if none exist.
   const hasAdminBanners = (banners.images?.length || 0) > 0;
   const heroImages = hasAdminBanners ? banners.images : defaultBannersImages;
   const heroData = hasAdminBanners ? banners.data : defaultBannersData;
 
-  // Auto-slide banners
+  // Merge placeholder cycling and banner slide into one interval to halve timer overhead.
   useEffect(() => {
     const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % placeholders.length);
       setCurrentBannerIndex((prev) => prev + 1);
     }, HERO_BANNER_AUTO_SLIDE_MS);
     return () => clearInterval(interval);

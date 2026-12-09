@@ -510,10 +510,9 @@ export const useRestaurantNotifications = (options = {}) => {
     debugLog('?? Is Production Deployment:', isProductionDeployment);
 
     // Initialize socket connection (default namespace)
-    // Use polling only to avoid repeated "WebSocket connection failed" when backend is down
     socketRef.current = io(socketUrl, {
       path: '/socket.io/',
-      transports: ['polling'],
+      transports: ['websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,

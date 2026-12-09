@@ -199,6 +199,7 @@ export async function listNearbyOnlineDeliveryPartners(
     availabilityStatus: "online",
   })
     .select("_id status lastLat lastLng lastLocationAt name driverVehicles activeVehicleId")
+    .limit(300) // safety cap — scoring is in-memory; >300 online at once is unusual
     .lean();
 
   const scored = [];
@@ -337,6 +338,7 @@ const auditPartnerElimination = async (partners, { label = "dispatch", maxKm = 1
 
   const allOnline = await FoodDeliveryPartner.find({ availabilityStatus: "online" })
     .select("_id status name lastLat lastLng lastLocationAt availabilityStatus")
+    .limit(500)
     .lean();
 
   logger.info(

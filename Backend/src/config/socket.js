@@ -18,6 +18,20 @@ export function invalidateTrackingAuthCache(orderId) {
     }
 }
 
+// Cache socket auth isActive checks — avoids a DB query per socket connection/reconnect.
+// Key: `${role}:${userId}`, TTL: 60s. Acceptable since JWT expiry is the primary auth gate.
+const _socketAuthCache = new Map();
+const _SOCKET_AUTH_TTL_MS = 60_000;
+function _setSocketAuthCache(role, userId, ok) {
+    _socketAuthCache.set(`${role}:${userId}`, { ok, at: Date.now() });
+}
+function _getSocketAuthCache(role, userId) {
+    const entry = _socketAuthCache.get(`${role}:${userId}`);
+    if (!entry) return null;
+    if (Date.now() - entry.at > _SOCKET_AUTH_TTL_MS) { _socketAuthCache.delete(`${role}:${userId}`); return null; }
+    return entry.ok;
+}
+
 function logDeliverySocket(message, extra = {}) {
     const suffix = Object.keys(extra).length ? ` ${JSON.stringify(extra)}` : '';
     logger.info(`[DeliverySocket] ${message}${suffix}`);
@@ -106,39 +120,33 @@ export const initSocket = async (server) => {
                 return next(new Error('AUTH_INVALID'));
             }
 
-            // Live account-status check (mirrors HTTP authMiddleware)
-            if (normalizedRole === 'USER') {
-                const { FoodUser } = await import('../core/users/user.model.js');
-                const doc = await FoodUser.findById(userId).select('isActive').lean();
-                if (!doc || doc.isActive === false) {
-                    return next(new Error('AUTH_INACTIVE'));
-                }
-            } else if (normalizedRole === 'DELIVERY_PARTNER') {
-                const { FoodDeliveryPartner } = await import('../modules/food/delivery/models/deliveryPartner.model.js');
-                const doc = await FoodDeliveryPartner.findById(userId).select('isActive').lean();
-                if (!doc || doc.isActive === false) {
-                    return next(new Error('AUTH_INACTIVE'));
-                }
-            } else if (normalizedRole === 'ADMIN' || normalizedRole === 'EMPLOYEE') {
-                const { FoodAdmin } = await import('../core/admin/admin.model.js');
-                const doc = await FoodAdmin.findById(userId).select('isActive').lean();
-                if (!doc || doc.isActive === false) {
-                    return next(new Error('AUTH_INACTIVE'));
-                }
-            } else if (normalizedRole === 'RESTAURANT') {
-                const { FoodRestaurant } = await import('../modules/food/restaurant/models/restaurant.model.js');
-                const doc = await FoodRestaurant.findById(userId)
-                    .select('status isActive isDeleted accountStatus')
-                    .lean();
-                if (!doc || doc.isDeleted === true || doc.accountStatus === 'deleted') {
-                    return next(new Error('AUTH_INACTIVE'));
-                }
-                const status = String(doc.status || '').toLowerCase();
-                if (status === 'rejected') {
-                    return next(new Error('AUTH_INACTIVE'));
-                }
-                if (doc.isActive === false && status !== 'pending') {
-                    return next(new Error('AUTH_INACTIVE'));
+            // Live account-status check (mirrors HTTP authMiddleware) — cached 60s per userId
+            const cachedActive = _getSocketAuthCache(normalizedRole, userId);
+            if (cachedActive === false) return next(new Error('AUTH_INACTIVE'));
+            if (cachedActive !== true) {
+                // Cache miss — hit DB once, then cache result
+                if (normalizedRole === 'USER') {
+                    const { FoodUser } = await import('../core/users/user.model.js');
+                    const doc = await FoodUser.findById(userId).select('isActive').lean();
+                    if (!doc || doc.isActive === false) { _setSocketAuthCache(normalizedRole, userId, false); return next(new Error('AUTH_INACTIVE')); }
+                    _setSocketAuthCache(normalizedRole, userId, true);
+                } else if (normalizedRole === 'DELIVERY_PARTNER') {
+                    const { FoodDeliveryPartner } = await import('../modules/food/delivery/models/deliveryPartner.model.js');
+                    const doc = await FoodDeliveryPartner.findById(userId).select('isActive').lean();
+                    if (!doc || doc.isActive === false) { _setSocketAuthCache(normalizedRole, userId, false); return next(new Error('AUTH_INACTIVE')); }
+                    _setSocketAuthCache(normalizedRole, userId, true);
+                } else if (normalizedRole === 'ADMIN' || normalizedRole === 'EMPLOYEE') {
+                    const { FoodAdmin } = await import('../core/admin/admin.model.js');
+                    const doc = await FoodAdmin.findById(userId).select('isActive').lean();
+                    if (!doc || doc.isActive === false) { _setSocketAuthCache(normalizedRole, userId, false); return next(new Error('AUTH_INACTIVE')); }
+                    _setSocketAuthCache(normalizedRole, userId, true);
+                } else if (normalizedRole === 'RESTAURANT') {
+                    const { FoodRestaurant } = await import('../modules/food/restaurant/models/restaurant.model.js');
+                    const doc = await FoodRestaurant.findById(userId).select('status isActive isDeleted accountStatus').lean();
+                    const status = String(doc?.status || '').toLowerCase();
+                    const inactive = !doc || doc.isDeleted === true || doc.accountStatus === 'deleted' || status === 'rejected' || (doc.isActive === false && status !== 'pending');
+                    if (inactive) { _setSocketAuthCache(normalizedRole, userId, false); return next(new Error('AUTH_INACTIVE')); }
+                    _setSocketAuthCache(normalizedRole, userId, true);
                 }
             }
 

@@ -861,8 +861,18 @@ async function resolveTrustedDeliveryAddress(userId, dto = {}) {
   return normalized;
 }
 
+// Module-level zone cache — zones change rarely; re-fetch every 60s.
+let _zoneCache = null;
+let _zoneCacheAt = 0;
+async function _getActiveZones() {
+  if (_zoneCache && Date.now() - _zoneCacheAt < 60_000) return _zoneCache;
+  _zoneCache = await FoodZone.find({ isActive: true }).lean();
+  _zoneCacheAt = Date.now();
+  return _zoneCache;
+}
+
 async function detectServiceZoneForPoint(lat, lng) {
-  const zones = await FoodZone.find({ isActive: true }).lean();
+  const zones = await _getActiveZones();
   for (const zone of zones) {
     const coords = (Array.isArray(zone.coordinates) ? zone.coordinates : []).filter(
       (point) => Number.isFinite(point?.latitude) && Number.isFinite(point?.longitude),
@@ -2852,7 +2862,7 @@ export async function calculateOrder(userId, dto, options = {}) {
 
 // ----- Create order -----
 export async function createOrder(userId, dto) {
-  console.log("[TRACE] createOrder reached", { userId, restaurantId: dto.restaurantId });
+  logger.debug("[TRACE] createOrder reached", { userId, restaurantId: dto.restaurantId });
   const items = normalizeOrderItems(dto.items);
   const hasFoodItems = true;
   const orderType = "food";
@@ -4483,9 +4493,7 @@ export async function updateOrderStatusRestaurant(
   try {
     const io = getIO();
     if (io) {
-      console.log(
-        `[DEBUG] Emitting status update to restaurant ${restaurantId} and user ${order.userId}: ${orderStatus}`,
-      );
+      logger.debug(`[DEBUG] Emitting status update to restaurant ${restaurantId} and user ${order.userId}: ${orderStatus}`);
       const payload = {
         orderMongoId: order._id?.toString?.(),
         orderId: order.orderId,
@@ -4614,7 +4622,7 @@ export async function updateOrderStatusRestaurant(
       );
     }
   } catch (err) {
-    console.error("[DEBUG] Error emitting status update to restaurant:", err);
+    logger.error("[DEBUG] Error emitting status update to restaurant:", err);
   }
 
   // Real-time: delivery request / ready notifications.
@@ -4626,24 +4634,19 @@ export async function updateOrderStatusRestaurant(
         (String(orderStatus) === "preparing" || String(orderStatus) === "confirmed") && 
         (String(from) !== "preparing" && String(from) !== "confirmed")
       ) {
-        console.log(
-          `[DEBUG] Order ${order.orderId} status changed to '${orderStatus}'. Triggering delivery dispatch.`,
-        );
+        logger.debug(`[DEBUG] Order ${order.orderId} status changed to '${orderStatus}'. Triggering delivery dispatch.`);
         // If auto dispatch, try assign now.
         if (
           order.dispatch?.status === "unassigned" &&
           order.dispatch?.modeAtCreation === "auto"
         ) {
           try {
-            console.log(`[DEBUG] Auto-assigning order ${order.orderId}`);
+            logger.debug(`[DEBUG] Auto-assigning order ${order.orderId}`);
             await tryAutoAssign(order._id);
             // Refresh order state from DB after auto-assignment
-            order = await FoodOrder.findById(order._id); 
+            order = await FoodOrder.findById(order._id);
           } catch (err) {
-            console.error(
-              `[DEBUG] Auto-assign failed for order ${order.orderId}:`,
-              err,
-            );
+            logger.error(`[DEBUG] Auto-assign failed for order ${order.orderId}:`, err);
           }
         }
 
@@ -4657,9 +4660,7 @@ export async function updateOrderStatusRestaurant(
           order.dispatch?.deliveryPartnerId?.toString?.() ||
           order.dispatch?.deliveryPartnerId;
         if (assignedId && order.dispatch?.status === "assigned") {
-          console.log(
-            `[DEBUG] Order ${order.orderId} assigned to ${assignedId}. Notifying.`,
-          );
+          logger.debug(`[DEBUG] Order ${order.orderId} assigned to ${assignedId}. Notifying.`);
           io.to(rooms.delivery(assignedId)).emit("new_order", payload);
           io.to(rooms.delivery(assignedId)).emit("play_notification_sound", {
             audience: "delivery",
@@ -4687,21 +4688,14 @@ export async function updateOrderStatusRestaurant(
             await notifySplitDispatchOffers(order, { restaurantDoc: restaurant });
           } else {
             // Broadcast to nearby online partners so someone can accept/claim.
-            console.log(
-              `[DEBUG] Searching for nearby partners for order ${order.orderId}`,
-            );
+            logger.debug(`[DEBUG] Searching for nearby partners for order ${order.orderId}`);
             const { partners } = await listNearbyOnlineDeliveryPartners(
               order.restaurantId,
               { maxKm: 15, limit: 25 },
             );
-            console.log(
-              `[DEBUG] Found ${partners.length} partners: ${JSON.stringify(partners)}`,
-            );
+            logger.debug(`[DEBUG] Found ${partners.length} partners for order ${order.orderId}`);
             for (const p of partners) {
               const targetRoom = rooms.delivery(p.partnerId);
-              console.log(
-                `[DEBUG] Emitting new_order_available to room: ${targetRoom}`,
-              );
               io.to(targetRoom).emit("new_order_available", {
                 ...payload,
                 pickupDistanceKm: p.distanceKm,
@@ -4740,10 +4734,9 @@ export async function updateOrderStatusRestaurant(
 
             // When ready for pickup -> ping assigned delivery partner.
             if (String(orderStatus) === 'ready_for_pickup' && String(from) !== 'ready_for_pickup') {
-                console.log(`[DEBUG] Order ${order.orderId} changed to 'ready_for_pickup'.`);
+                logger.debug(`[DEBUG] Order ${order.orderId} changed to 'ready_for_pickup'.`);
                 const assignedId = order.dispatch?.deliveryPartnerId?.toString?.() || order.dispatch?.deliveryPartnerId;
                 if (assignedId) {
-                    console.log(`[DEBUG] Notifying assigned partner ${assignedId} that order is ready.`);
                     const restaurant = await FoodRestaurant.findById(order.restaurantId).select('restaurantName location addressLine1 area city state primaryContactNumber ownerPhone').lean();
                     const payload = buildDeliverySocketPayload(order, restaurant);
                     io.to(rooms.delivery(assignedId)).emit('order_ready', payload);
@@ -4764,7 +4757,7 @@ export async function updateOrderStatusRestaurant(
                       },
                     );
                 } else {
-                    console.log(`[DEBUG] Order ${order.orderId} is ready but no partner assigned.`);
+                    logger.debug(`[DEBUG] Order ${order.orderId} is ready but no partner assigned.`);
                 }
             }
         }

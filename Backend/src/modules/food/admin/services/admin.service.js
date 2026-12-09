@@ -237,6 +237,7 @@ async function getZoneDeliveryPartnerStats(zoneId, zoneDoc) {
             : Promise.resolve(0),
         FoodDeliveryPartner.find({ status: { $in: ['approved', 'pending'] } })
             .select('status lastLat lastLng city state address')
+            .limit(2000) // safety cap for zone stats dashboard
             .lean(),
     ]);
 
@@ -2128,6 +2129,7 @@ export async function getTaxReportDetail(restaurantId, query = {}) {
     const orders = await FoodOrder.find(match)
         .select('orderId pricing createdAt orderStatus')
         .sort({ createdAt: -1 })
+        .limit(10000) // safety cap for large restaurants; use export for full data
         .lean();
 
     const restaurant = await FoodRestaurant.findById(restaurantId).select('restaurantName').lean();
