@@ -936,7 +936,7 @@ export const useDeliveryNotifications = () => {
     const { socket, reused } = acquireSharedDeliverySocket(socketKey, () =>
       io(socketUrl, {
         path: '/socket.io/',
-        transports: ['polling', 'websocket'],
+        transports: ['websocket'],
         reconnection: true,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,

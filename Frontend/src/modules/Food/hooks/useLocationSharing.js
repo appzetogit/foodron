@@ -35,7 +35,7 @@ export const useLocationSharing = (orderId, enabled = false) => {
 
     if (!socketRef.current) {
       socketRef.current = io(backendUrl, {
-        transports: ['websocket', 'polling'],
+        transports: ['websocket'],
         reconnection: true,
         reconnectionDelay: 1000,
         reconnectionAttempts: 5

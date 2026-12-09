@@ -23,27 +23,17 @@ export function getOrderSocket(getToken) {
   }
 
   if (!socket) {
-    console.log('[orderSocket] Creating new Socket.IO connection to:', socketBaseUrl());
     socket = io(socketBaseUrl(), {
       auth: { token },
-      transports: ["websocket", "polling"],
+      transports: ["websocket"],
       reconnection: true,
       reconnectionDelay: 1000,
-    });
-
-    socket.on('connect', () => {
-      console.log('[orderSocket] Socket connected, ID:', socket.id);
-    });
-
-    socket.on('disconnect', (reason) => {
-      console.log('[orderSocket] Socket disconnected, reason:', reason);
     });
 
     socket.on('connect_error', (error) => {
       console.error('[orderSocket] Socket connection error:', error);
     });
   } else {
-    console.log('[orderSocket] Reusing existing socket connection, ID:', socket.id);
     if (!socket.connected) {
       socket.auth = { token };
       socket.connect();
