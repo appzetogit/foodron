@@ -7,6 +7,17 @@ import { getFirebaseDB } from './firebase.js';
 
 let io = null;
 
+// Short-lived cache for join-tracking participant auth — avoids a DB hit per socket event.
+// Key: `${role}:${userId}:${orderId}`, TTL: 30s. Cleared on order state changes via invalidateTrackingAuthCache.
+const _trackingAuthCache = new Map();
+const _TRACKING_AUTH_TTL_MS = 30_000;
+function _trackingAuthKey(role, userId, orderId) { return `${role}:${userId}:${orderId}`; }
+export function invalidateTrackingAuthCache(orderId) {
+    for (const key of _trackingAuthCache.keys()) {
+        if (key.endsWith(`:${orderId}`)) _trackingAuthCache.delete(key);
+    }
+}
+
 function logDeliverySocket(message, extra = {}) {
     const suffix = Object.keys(extra).length ? ` ${JSON.stringify(extra)}` : '';
     logger.info(`[DeliverySocket] ${message}${suffix}`);
@@ -243,19 +254,27 @@ export const initSocket = async (server) => {
             if (!isAdmin) {
                 // Verify caller is a participant of this order before joining
                 try {
-                    const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
-                    const mongoose = (await import('mongoose')).default;
-                    const isMongoId = mongoose.Types.ObjectId.isValid(orderId);
-                    const query = isMongoId ? { $or: [{ _id: orderId }, { orderId }] } : { orderId };
-                    const order = await FoodOrder.findOne(query)
-                        .select('userId restaurantId dispatch').lean();
-                    if (!order) return;
-                    const ok =
-                        (joinRole === 'USER' && String(order.userId) === String(userId)) ||
-                        (joinRole === 'RESTAURANT' && String(order.restaurantId) === String(userId)) ||
-                        (joinRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId)) ||
-                        joinRole === 'SELLER';
-                    if (!ok) return;
+                    const cacheKey = _trackingAuthKey(joinRole, userId, orderId);
+                    const cached = _trackingAuthCache.get(cacheKey);
+                    if (cached !== undefined) {
+                        if (!cached) return; // cached denial
+                    } else {
+                        const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
+                        const mongoose = (await import('mongoose')).default;
+                        const isMongoId = mongoose.Types.ObjectId.isValid(orderId);
+                        const query = isMongoId ? { $or: [{ _id: orderId }, { orderId }] } : { orderId };
+                        const order = await FoodOrder.findOne(query)
+                            .select('userId restaurantId dispatch').lean();
+                        const ok = !!order && (
+                            (joinRole === 'USER' && String(order.userId) === String(userId)) ||
+                            (joinRole === 'RESTAURANT' && String(order.restaurantId) === String(userId)) ||
+                            (joinRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId)) ||
+                            joinRole === 'SELLER'
+                        );
+                        _trackingAuthCache.set(cacheKey, ok);
+                        setTimeout(() => _trackingAuthCache.delete(cacheKey), _TRACKING_AUTH_TTL_MS);
+                        if (!ok) return;
+                    }
                 } catch (e) {
                     logger.error(`join-tracking auth error: ${e.message}`);
                     return;
@@ -275,19 +294,27 @@ export const initSocket = async (server) => {
             const isAdmin = joinRole === 'ADMIN' || joinRole === 'EMPLOYEE';
             if (!isAdmin) {
                 try {
-                    const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
-                    const mongoose = (await import('mongoose')).default;
-                    const isMongoId = mongoose.Types.ObjectId.isValid(orderId);
-                    const query = isMongoId ? { $or: [{ _id: orderId }, { orderId }] } : { orderId };
-                    const order = await FoodOrder.findOne(query)
-                        .select('userId restaurantId dispatch').lean();
-                    if (!order) return;
-                    const ok =
-                        (joinRole === 'USER' && String(order.userId) === String(userId)) ||
-                        (joinRole === 'RESTAURANT' && String(order.restaurantId) === String(userId)) ||
-                        (joinRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId)) ||
-                        joinRole === 'SELLER';
-                    if (!ok) return;
+                    const cacheKey = _trackingAuthKey(joinRole, userId, orderId);
+                    const cached = _trackingAuthCache.get(cacheKey);
+                    if (cached !== undefined) {
+                        if (!cached) return;
+                    } else {
+                        const { FoodOrder } = await import('../modules/food/orders/models/order.model.js');
+                        const mongoose = (await import('mongoose')).default;
+                        const isMongoId = mongoose.Types.ObjectId.isValid(orderId);
+                        const query = isMongoId ? { $or: [{ _id: orderId }, { orderId }] } : { orderId };
+                        const order = await FoodOrder.findOne(query)
+                            .select('userId restaurantId dispatch').lean();
+                        const ok = !!order && (
+                            (joinRole === 'USER' && String(order.userId) === String(userId)) ||
+                            (joinRole === 'RESTAURANT' && String(order.restaurantId) === String(userId)) ||
+                            (joinRole === 'DELIVERY_PARTNER' && String(order.dispatch?.deliveryPartnerId) === String(userId)) ||
+                            joinRole === 'SELLER'
+                        );
+                        _trackingAuthCache.set(cacheKey, ok);
+                        setTimeout(() => _trackingAuthCache.delete(cacheKey), _TRACKING_AUTH_TTL_MS);
+                        if (!ok) return;
+                    }
                 } catch (e) {
                     logger.error(`join_order auth error: ${e.message}`);
                     return;
