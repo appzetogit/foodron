@@ -156,7 +156,11 @@ export default function DesktopSidebar({ isCollapsed, onToggle }) {
   };
 
   return (
-    <aside className={`hidden md:flex flex-col h-screen fixed left-0 top-0 bg-white border-r border-gray-100 shadow-[2px_0_10px_rgba(0,0,0,0.02)] z-50 transition-all duration-300 ${isCollapsed ? "w-20" : "w-64"}`}>
+    <aside
+      data-lenis-prevent
+      data-lenis-prevent-wheel
+      className={`hidden md:flex flex-col h-screen fixed left-0 top-0 bg-white border-r border-gray-100 shadow-[2px_0_10px_rgba(0,0,0,0.02)] z-50 transition-all duration-300 ${isCollapsed ? "w-20" : "w-64"}`}
+    >
       {/* Header */}
       <div className={`p-5 flex items-center ${isCollapsed ? "justify-center" : "justify-between"}`}>
         <div className="flex items-center gap-3 min-w-0">
@@ -215,7 +219,11 @@ export default function DesktopSidebar({ isCollapsed, onToggle }) {
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-6 custom-scrollbar overscroll-none">
+      <div
+        data-lenis-prevent
+        data-lenis-prevent-wheel
+        className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-6 custom-scrollbar overscroll-contain"
+      >
         {sections.map((section, idx) => (
           <div key={idx} className={isCollapsed ? "flex flex-col items-center" : ""}>
             {!isCollapsed ? (

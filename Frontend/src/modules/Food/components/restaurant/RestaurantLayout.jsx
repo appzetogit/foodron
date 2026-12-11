@@ -11,7 +11,11 @@ export default function RestaurantLayout({ children }) {
         On mobile (default), there is no left margin since the sidebar is hidden.
         On desktop (md:), we add a left margin equal to the sidebar width.
       */}
-      <main className={`flex-1 min-w-0 ${isCollapsed ? "md:ml-20" : "md:ml-64"} relative h-screen overflow-y-auto flex flex-col custom-scrollbar transition-all duration-300`}>
+      <main
+        data-lenis-prevent
+        data-lenis-prevent-wheel
+        className={`flex-1 min-w-0 ${isCollapsed ? "md:ml-20" : "md:ml-64"} relative h-screen overflow-y-auto flex flex-col custom-scrollbar transition-all duration-300`}
+      >
         {/* We can optionally wrap the children in a container if we want max-width on desktop, 
             but keeping it flex-1 ensures it fills the remaining space. */}
         <div className="w-full flex-1 flex flex-col md:rounded-tl-2xl md:shadow-sm md:border-l md:border-t md:border-gray-200 bg-white md:bg-transparent min-h-full">
