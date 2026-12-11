@@ -546,8 +546,12 @@ export const initSocket = async (server) => {
                     createdAt: msg.createdAt.toISOString(),
                 };
 
-                // Broadcast to full tracking room; frontend filters by recipientRole
-                io.to(roomNames.tracking(String(order._id))).emit('chat:message', payload);
+                // Broadcast to full tracking room (both _id and orderRef rooms; Socket.IO deduplicates); frontend filters by recipientRole
+                const targetRooms = [roomNames.tracking(String(order._id))];
+                if (order.orderId && String(order.orderId) !== String(order._id)) {
+                    targetRooms.push(roomNames.tracking(String(order.orderId)));
+                }
+                io.to(targetRooms).emit('chat:message', payload);
                 reply(null, payload);
             } catch (err) {
                 logger.error(`chat:send error for socket ${socket.id}: ${err.message}`);

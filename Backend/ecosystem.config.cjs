@@ -34,10 +34,10 @@ module.exports = {
             name: 'fudron-backend',
             script: path.join(CWD, 'server.js'),
             cwd: CWD,
-            // cluster mode uses all CPU cores; Socket.IO syncs via Redis adapter
-            // PREREQUISITE: REDIS_ENABLED=true + REDIS_URL must be set in .env
-            exec_mode: 'cluster',
-            instances: 'max',
+            // Single-instance fork mode avoids Socket.IO HTTP long-polling
+            // "Session ID unknown" 400/timeout errors behind Nginx without sticky sessions.
+            exec_mode: 'fork',
+            instances: 1,
             autorestart: true,
             watch: false,
             // Tell V8 to GC more aggressively before hitting the RSS ceiling
