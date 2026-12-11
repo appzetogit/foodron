@@ -324,6 +324,16 @@ function CompletedOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
     };
   }, [refreshToken]);
 
+  const filteredOrders = useMemo(() => orders.filter(o => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      String(o.orderId || o.mongoId || "").toLowerCase().includes(q) ||
+      String(o.customerName || "").toLowerCase().includes(q) ||
+      String(o.itemsSummary || "").toLowerCase().includes(q)
+    );
+  }), [orders, searchQuery]);
+
   if (loading) {
     return (
       <div className="pt-4 pb-6">
@@ -337,16 +347,6 @@ function CompletedOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
       </div>
     );
   }
-
-  const filteredOrders = useMemo(() => orders.filter(o => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      String(o.orderId || o.mongoId || "").toLowerCase().includes(q) ||
-      String(o.customerName || "").toLowerCase().includes(q) ||
-      String(o.itemsSummary || "").toLowerCase().includes(q)
-    );
-  }), [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6">
@@ -552,6 +552,16 @@ function CancelledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
     };
   }, [refreshToken]);
 
+  const filteredOrders = useMemo(() => orders.filter(o => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      String(o.orderId || o.mongoId || "").toLowerCase().includes(q) ||
+      String(o.customerName || "").toLowerCase().includes(q) ||
+      String(o.itemsSummary || "").toLowerCase().includes(q)
+    );
+  }), [orders, searchQuery]);
+
   if (loading) {
     return (
       <div className="pt-4 pb-6">
@@ -565,16 +575,6 @@ function CancelledOrders({ onSelectOrder, refreshToken = 0, searchQuery = "" }) 
       </div>
     );
   }
-
-  const filteredOrders = useMemo(() => orders.filter(o => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      String(o.orderId || o.mongoId || "").toLowerCase().includes(q) ||
-      String(o.customerName || "").toLowerCase().includes(q) ||
-      String(o.itemsSummary || "").toLowerCase().includes(q)
-    );
-  }), [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6">
@@ -823,18 +823,6 @@ function AllOrders({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="pt-4 pb-6">
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-base font-semibold text-black">All orders</h2>
-          <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
-        </div>
-        <div className="text-center py-8 text-gray-500 text-sm">Loading...</div>
-      </div>
-    );
-  }
-
   const filteredOrders = useMemo(() => orders
     .filter((o) => {
       if (!searchQuery) return true;
@@ -847,6 +835,18 @@ function AllOrders({
     })
     .sort(compareLiveOrdersForRestaurant),
   [orders, searchQuery]);
+
+  if (loading) {
+    return (
+      <div className="pt-4 pb-6">
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="text-base font-semibold text-black">All orders</h2>
+          <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
+        </div>
+        <div className="text-center py-8 text-gray-500 text-sm">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-4 pb-6 md:pt-0">
@@ -3873,6 +3873,16 @@ function PreparingOrders({
     }
   };
 
+  const filteredOrders = useMemo(() => orders.filter((o) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      String(o.orderId || o.mongoId || "").toLowerCase().includes(q) ||
+      String(o.customerName || "").toLowerCase().includes(q) ||
+      String(o.itemsSummary || "").toLowerCase().includes(q)
+    );
+  }), [orders, searchQuery]);
+
   if (loading) {
     return (
       <div className="pt-4 pb-6">
@@ -3886,16 +3896,6 @@ function PreparingOrders({
       </div>
     );
   }
-
-  const filteredOrders = useMemo(() => orders.filter((o) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      String(o.orderId || o.mongoId || "").toLowerCase().includes(q) ||
-      String(o.customerName || "").toLowerCase().includes(q) ||
-      String(o.itemsSummary || "").toLowerCase().includes(q)
-    );
-  }), [orders, searchQuery]);
 
   return (
     <div className="pt-4 pb-6">
