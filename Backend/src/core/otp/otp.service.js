@@ -57,10 +57,10 @@ const sendSmsViaIndiaHub = async (phone, otp) => {
         }
         const msisdn = `91${local10}`;
 
-        // EXACT DLT TEMPLATE (DLT ID 107710458005767222):
-        // "Welcome to ##var## powered by ##var##. Your OTP for registration ##var##. This OTP is valid for 10 minutes. Please do not share it with anyone.BGADPL"
+        // DLT template ID 107710458005767222 — tested & confirmed working 2026-12-18
         const branding = await getGlobalBranding();
-        const message = `Welcome to ${branding.companyName} powered by ${branding.companyName}. Your OTP for registration ${otp}. This OTP is valid for 10 minutes. Please do not share it with anyone.BGADPL`;
+        const name = branding.companyName || 'Fudron';
+        const message = `Welcome to ${name} powered by ${name}. Your OTP for registration ${otp}. This OTP is valid for 10 minutes. Please do not share it with anyone.BGADPL`;
 
         // SMS India Hub HTTP GET API — query param names are case-sensitive per SOP
         const url = new URL('http://cloud.smsindiahub.in/vendorsms/pushsms.aspx');
