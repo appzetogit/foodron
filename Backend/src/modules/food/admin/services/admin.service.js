@@ -1985,25 +1985,6 @@ export async function getRestaurantReport(query = {}) {
     return { restaurants, total, page, limit };
 }
 
-export async function deleteRestaurant(id) {
-    const restaurant = await FoodRestaurant.findById(id);
-    if (!restaurant) return null;
-
-    restaurant.isDeleted = true;
-    restaurant.accountStatus = 'deleted';
-    restaurant.isActive = false;
-    restaurant.isAcceptingOrders = false;
-    restaurant.isListed = false;
-    await restaurant.save();
-
-    await FoodRefreshToken.deleteMany({ userId: restaurant._id });
-
-    return {
-        id: String(restaurant._id),
-        restaurantName: restaurant.restaurantName
-    };
-}
-
 export async function getTaxReport(query = {}) {
     const { fromDate, toDate, search, calculateTax, taxRate, zoneId, serviceAreaId } = query;
     const match = {
