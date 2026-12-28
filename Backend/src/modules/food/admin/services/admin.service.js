@@ -449,7 +449,10 @@ export async function getRestaurants(query) {
     const page = Math.max(parseInt(query.page, 10) || 1, 1);
     const skip = (page - 1) * limit;
     const status = query.status;
-    const filter = {};
+    const filter = {
+        isDeleted: { $ne: true },
+        accountStatus: { $ne: 'deleted' }
+    };
     if (status && ['pending', 'approved', 'rejected'].includes(status)) {
         filter.status = status;
     }
@@ -471,6 +474,25 @@ export async function getRestaurants(query) {
         FoodRestaurant.countDocuments(filter)
     ]);
     return { restaurants, total, page, limit };
+}
+
+export async function deleteRestaurant(id) {
+    const restaurant = await FoodRestaurant.findById(id);
+    if (!restaurant) return null;
+
+    restaurant.isDeleted = true;
+    restaurant.accountStatus = 'deleted';
+    restaurant.isActive = false;
+    restaurant.isAcceptingOrders = false;
+    restaurant.isListed = false;
+    await restaurant.save();
+
+    await FoodRefreshToken.deleteMany({ userId: restaurant._id });
+
+    return {
+        id: String(restaurant._id),
+        restaurantName: restaurant.restaurantName
+    };
 }
 
 const CANCELLED_ORDER_STATUSES = ['cancelled_by_user', 'cancelled_by_restaurant', 'cancelled_by_admin', 'cancelled_by_system'];
@@ -1961,6 +1983,25 @@ export async function getRestaurantReport(query = {}) {
     });
 
     return { restaurants, total, page, limit };
+}
+
+export async function deleteRestaurant(id) {
+    const restaurant = await FoodRestaurant.findById(id);
+    if (!restaurant) return null;
+
+    restaurant.isDeleted = true;
+    restaurant.accountStatus = 'deleted';
+    restaurant.isActive = false;
+    restaurant.isAcceptingOrders = false;
+    restaurant.isListed = false;
+    await restaurant.save();
+
+    await FoodRefreshToken.deleteMany({ userId: restaurant._id });
+
+    return {
+        id: String(restaurant._id),
+        restaurantName: restaurant.restaurantName
+    };
 }
 
 export async function getTaxReport(query = {}) {

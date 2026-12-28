@@ -569,6 +569,28 @@ export async function toggleRestaurantListing(req, res, next) {
     }
 }
 
+export async function deleteRestaurant(req, res, next) {
+    try {
+        const { id } = req.params;
+        if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid restaurant id' });
+        }
+        const result = await adminService.deleteRestaurant(id);
+        if (!result) {
+            return res.status(404).json({ success: false, message: 'Restaurant not found' });
+        }
+        await Promise.all([
+            invalidateCache('restaurants*'),
+            invalidateCache('food_search*'),
+            invalidateCache('restaurant_detail*'),
+        ]).catch(console.error);
+        invalidateDashboardStatsCache();
+        res.status(200).json({ success: true, message: 'Restaurant deleted successfully', data: result });
+    } catch (error) {
+        next(error);
+    }
+}
+
 export async function toggleShowWithoutMenu(req, res, next) {
     try {
         const { id } = req.params;

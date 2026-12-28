@@ -393,6 +393,10 @@ export const adminAPI = {
       { reason },
       { contextModule: "admin" },
     ),
+  deleteRestaurant: (id) =>
+    apiClient.delete(`/food/admin/restaurants/${id}`, {
+      contextModule: "admin",
+    }),
   /** Delivery partner join requests - uses /food/admin/delivery/* (new backend API) */
   getDeliveryPartnerJoinRequests: (params) =>
     apiClient.get("/food/admin/delivery/join-requests", {
