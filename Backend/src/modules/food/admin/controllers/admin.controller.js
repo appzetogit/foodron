@@ -584,7 +584,6 @@ export async function deleteRestaurant(req, res, next) {
             invalidateCache('food_search*'),
             invalidateCache('restaurant_detail*'),
         ]).catch(console.error);
-        invalidateDashboardStatsCache();
         res.status(200).json({ success: true, message: 'Restaurant deleted successfully', data: result });
     } catch (error) {
         next(error);

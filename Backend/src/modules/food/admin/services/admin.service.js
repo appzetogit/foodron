@@ -488,6 +488,7 @@ export async function deleteRestaurant(id) {
     await restaurant.save();
 
     await FoodRefreshToken.deleteMany({ userId: restaurant._id });
+    invalidateDashboardStatsCache();
 
     return {
         id: String(restaurant._id),
